@@ -1,8 +1,9 @@
+
 <!DOCTYPE html>
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, user-scalable=yes" />
   <title>PDF製造番号・ワード検索＆赤入れビューア（DKC消火器 連携版）</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
@@ -38,8 +39,7 @@
       top: 0;
       z-index: 100;
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
+      flex-direction: column;
       gap: 6px;
       padding: 8px 10px;
       background: var(--bg-surface);
@@ -47,9 +47,23 @@
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
     }
 
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .toolbar-search-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+
     .toolbar input[type="text"],
     .toolbar input[type="url"] {
-      height: 34px;
+      height: 36px;
       padding: 0 10px;
       border: 1px solid var(--border);
       border-radius: 6px;
@@ -58,9 +72,23 @@
       color: var(--text-main);
     }
 
-    .toolbar input#searchInput {
-      width: 170px;
-      font-weight: 600;
+    .toolbar-search-row input#searchInput {
+      flex: 1 1 auto;
+      min-width: 160px;
+      height: 44px;
+      padding: 0 14px;
+      font-size: 17px;
+      font-weight: 700;
+      border: 2px solid var(--primary);
+      border-radius: 8px;
+    }
+
+    .toolbar-search-row .btn-search-main {
+      height: 44px;
+      padding: 0 18px;
+      font-size: 16px;
+      font-weight: 800;
+      border-radius: 8px;
     }
 
     .toolbar input#gasUrlInput {
@@ -81,6 +109,7 @@
       cursor: pointer;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 4px;
       white-space: nowrap;
     }
@@ -127,15 +156,16 @@
     }
 
     .workspace {
-      padding: 14px 10px 80px;
+      width: 100%;
+      padding: 16px 8px 90px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 18px;
+      gap: 22px;
     }
 
     .empty-state {
-      margin-top: 40px;
+      margin-top: 32px;
       padding: 32px 24px;
       max-width: 520px;
       width: 100%;
@@ -152,11 +182,12 @@
       box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
       border: 1px solid #cbd5e1;
       overflow: visible;
+      transform-origin: top center;
     }
 
     .page-label {
       position: absolute;
-      top: -22px;
+      top: -20px;
       left: 0;
       font-size: 11px;
       font-weight: 700;
@@ -197,23 +228,25 @@
       white-space: nowrap;
     }
 
-    .anno-check {
-      color: #dc2626;
-      font-weight: 900;
-      font-size: 20px;
-      text-shadow: 0 0 2px #fff;
+    /* セル内の文字を赤丸で囲むスタイル */
+    .anno-circle {
+      border: 2.5px solid #dc2626;
+      border-radius: 999px;
+      background: transparent;
+      box-sizing: border-box;
+      pointer-events: auto;
+      cursor: pointer;
     }
 
     .anno-text {
       color: #dc2626;
       font-weight: 800;
-      background: rgba(255, 255, 255, 0.85);
+      background: rgba(255, 255, 255, 0.88);
       padding: 1px 4px;
       border-radius: 3px;
       border: 1px solid rgba(220, 38, 38, 0.35);
     }
 
-    /* 選択ワードの真横に表示するコンパクト操作バー */
     .quick-bar {
       position: fixed;
       z-index: 200;
@@ -270,7 +303,6 @@
       font-size: 12px;
       cursor: pointer;
     }
-
 
     .summary-modal-backdrop {
       position: fixed;
@@ -397,33 +429,41 @@
 </head>
 <body>
   <div class="toolbar">
-    <button type="button" class="btn btn-primary" id="openPdfBtn">PDFを開く</button>
-    <input type="file" id="pdfFileInput" accept="application/pdf,.pdf" style="display:none;" />
+    <div class="toolbar-row">
+      <button type="button" class="btn btn-primary" id="openPdfBtn">PDFを開く</button>
+      <input type="file" id="pdfFileInput" accept="application/pdf,.pdf" style="display:none;" />
 
-    <input type="text" id="searchInput" placeholder="製造番号・ワード検索" autocomplete="off" />
-    <button type="button" class="btn" id="searchBtn">検索</button>
-    <button type="button" class="btn" id="prevHitBtn">前へ</button>
-    <button type="button" class="btn" id="nextHitBtn">次へ</button>
-    <span class="status-pill" id="hitCounter">0 / 0</span>
+      <button type="button" class="btn" id="prevHitBtn">前へ</button>
+      <button type="button" class="btn" id="nextHitBtn">次へ</button>
+      <span class="status-pill" id="hitCounter">0 / 0</span>
 
-    <button type="button" class="btn" id="zoomOutBtn">－</button>
-    <span class="status-pill" id="zoomLabel">120%</span>
-    <button type="button" class="btn" id="zoomInBtn">＋</button>
+      <button type="button" class="btn" id="zoomOutBtn">－</button>
+      <span class="status-pill" id="zoomLabel">全体</span>
+      <button type="button" class="btn" id="zoomInBtn">＋</button>
+      <button type="button" class="btn" id="fitWidthBtn">全体表示</button>
+    </div>
 
-    <button type="button" class="btn" id="restoreDriveBtn">ドライブ復元</button>
-    <button type="button" class="btn" id="saveDriveBtn">ドライブ保存</button>
-    <button type="button" class="btn" id="exportJsonBtn">JSON保存</button>
-    <button type="button" class="btn" id="exportPdfBtn">反映PDF保存</button>
-    <button type="button" class="btn" id="calcYearTypeBtn">年数本数算出</button>
-    <button type="button" class="btn btn-danger-outline" id="clearAllBtn">全消去</button>
+    <div class="toolbar-row">
+      <button type="button" class="btn" id="restoreDriveBtn">ドライブ復元</button>
+      <button type="button" class="btn" id="saveDriveBtn">ドライブ保存</button>
+      <button type="button" class="btn" id="exportJsonBtn">JSON保存</button>
+      <button type="button" class="btn" id="exportPdfBtn">反映PDF保存</button>
+      <button type="button" class="btn" id="calcYearTypeBtn">年数本数算出</button>
+      <button type="button" class="btn btn-danger-outline" id="clearAllBtn">全消去</button>
 
-    <input type="url" id="gasUrlInput" placeholder="GAS WebアプリURL (DKC消火器)" />
-    <span class="status-pill" id="driveStatus">未連携</span>
+      <input type="url" id="gasUrlInput" placeholder="GAS WebアプリURL (DKC消火器)" />
+      <span class="status-pill" id="driveStatus">未連携</span>
+    </div>
+
+    <!-- 上部の最下部に配置する大きめの検索欄＆検索ボタン -->
+    <div class="toolbar-search-row">
+      <input type="text" id="searchInput" placeholder="製造番号・ワード検索..." autocomplete="off" />
+      <button type="button" class="btn btn-primary btn-search-main" id="searchBtn">検索</button>
+    </div>
   </div>
 
-  <!-- 選択ワードの真横に表示するシンプル操作バー -->
   <div class="quick-bar" id="quickActionBar" role="region" aria-label="赤入れ操作">
-    <button type="button" class="btn-check" id="toggleCheckBtn">✓ 赤チェック</button>
+    <button type="button" class="btn-check" id="toggleCheckBtn">◯ 赤丸囲み</button>
     <input type="text" id="replaceTextInput" placeholder="変更後の文字..." autocomplete="off" />
     <button type="button" class="btn-mini-clear" id="clearTargetAnnoBtn" title="この箇所の赤入れを削除">削除</button>
   </div>
@@ -432,12 +472,11 @@
     <div class="empty-state" id="emptyState">
       <p style="font-weight:700; font-size:15px; margin:0 0 8px;">PDFを選択してください</p>
       <p style="margin:0; font-size:13px;">
-        上部の「PDFを開く」からPDFを読み込むと、検索したワード・製造番号へ自動スクロールします。<br />
-        選択したワードの真横から「✓ 赤チェック」または「変更後の赤文字」を即時反映し、「DKC消火器」フォルダへ自動保存・自動復元できます。
+        上部の「PDFを開く」からPDFを読み込むと、画面幅に合わせてページ全体を表示します。<br />
+        検索したワード・製造番号へ自動スクロールし、真横の操作バーから「◯ 赤丸囲み」や「変更後の赤文字」を反映できます。
       </p>
     </div>
   </div>
-
 
   <div class="summary-modal-backdrop" id="summaryModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="summaryModalTitle">
     <div class="summary-modal">
@@ -459,16 +498,19 @@
     const DEFAULT_GAS_URL_STORAGE_KEY = 'dkc_fire_ext_gas_url_v1';
     const AUTO_SAVE_DEBOUNCE_MS = 1200;
 
+    // 基準座標（scale = 1.0）で保持し、現在のrenderScaleを掛けて描画・拡大縮小する
     const state = {
       pdfBytes: null,
       pdfDoc: null,
       pdfFileName: '',
-      scale: 1.2,
-      pages: [], // { pageIndex, viewport, textItems, pageEl, canvasEl, overlayEl }
-      hits: [],  // { id, pageIndex, text, left, top, width, height, el }
+      basePageSize: null,
+      renderScale: 0.75,
+      isFitToScreen: true,
+      pages: [],
+      hits: [],
       activeHitIndex: -1,
-      selectedTarget: null, // { key, pageIndex, text, left, top, width, height }
-      annotations: {}, // key -> { key, pageIndex, checked, replaceText, left, top, width, height, text, updatedAt }
+      selectedTarget: null,
+      annotations: {},
       gasUrl: '',
       autoSaveTimer: null,
       isSyncing: false
@@ -484,11 +526,13 @@
       hitCounter: document.getElementById('hitCounter'),
       zoomOutBtn: document.getElementById('zoomOutBtn'),
       zoomInBtn: document.getElementById('zoomInBtn'),
+      fitWidthBtn: document.getElementById('fitWidthBtn'),
       zoomLabel: document.getElementById('zoomLabel'),
       restoreDriveBtn: document.getElementById('restoreDriveBtn'),
       saveDriveBtn: document.getElementById('saveDriveBtn'),
       exportJsonBtn: document.getElementById('exportJsonBtn'),
       exportPdfBtn: document.getElementById('exportPdfBtn'),
+      calcYearTypeBtn: document.getElementById('calcYearTypeBtn'),
       clearAllBtn: document.getElementById('clearAllBtn'),
       gasUrlInput: document.getElementById('gasUrlInput'),
       driveStatus: document.getElementById('driveStatus'),
@@ -497,8 +541,14 @@
       replaceTextInput: document.getElementById('replaceTextInput'),
       clearTargetAnnoBtn: document.getElementById('clearTargetAnnoBtn'),
       workspace: document.getElementById('workspace'),
-      emptyState: document.getElementById('emptyState')
+      emptyState: document.getElementById('emptyState'),
+      summaryModalBackdrop: document.getElementById('summaryModalBackdrop'),
+      summaryModalBody: document.getElementById('summaryModalBody'),
+      closeSummaryModalBtn: document.getElementById('closeSummaryModalBtn'),
+      copySummaryCsvBtn: document.getElementById('copySummaryCsvBtn')
     };
+
+    let lastSummaryRows = [];
 
     function initGasUrl() {
       const saved = localStorage.getItem(DEFAULT_GAS_URL_STORAGE_KEY) || '';
@@ -528,6 +578,22 @@
         .toLowerCase();
     }
 
+    async function computeFitScale() {
+      if (!state.pdfDoc) return 0.75;
+      const firstPage = await state.pdfDoc.getPage(1);
+      const vp = firstPage.getViewport({ scale: 1.0 });
+      state.basePageSize = { width: vp.width, height: vp.height };
+      const availableW = Math.max(280, window.innerWidth - 20);
+      const scaleByWidth = availableW / vp.width;
+      return Math.max(0.35, Math.min(2.2, +scaleByWidth.toFixed(3)));
+    }
+
+    function updateZoomLabel() {
+      els.zoomLabel.textContent = state.isFitToScreen
+        ? `全体 (${Math.round(state.renderScale * 100)}%)`
+        : `${Math.round(state.renderScale * 100)}%`;
+    }
+
     async function loadPdfFromFile(file) {
       if (!file) return;
       const arrayBuffer = await file.arrayBuffer();
@@ -537,28 +603,34 @@
       state.selectedTarget = null;
       state.hits = [];
       state.activeHitIndex = -1;
+      state.isFitToScreen = true;
       hideQuickBar();
 
       const loadingTask = pdfjsLib.getDocument({ data: state.pdfBytes.slice() });
       state.pdfDoc = await loadingTask.promise;
+      state.renderScale = await computeFitScale();
+      updateZoomLabel();
 
       await renderAllPages();
       updateHitCounter();
 
-      // 「DKC消火器」フォルダから最新編集JSONを自動読み込み・復元
       if (state.gasUrl) {
         await restoreLatestJsonFromDrive(true);
       }
     }
 
     async function renderAllPages() {
+      if (!state.pdfDoc) return;
       els.emptyState.style.display = 'none';
       els.workspace.innerHTML = '';
       state.pages = [];
 
+      const s = state.renderScale;
+
       for (let p = 1; p <= state.pdfDoc.numPages; p++) {
         const page = await state.pdfDoc.getPage(p);
-        const viewport = page.getViewport({ scale: state.scale });
+        const baseViewport = page.getViewport({ scale: 1.0 });
+        const viewport = page.getViewport({ scale: s });
 
         const pageCard = document.createElement('div');
         pageCard.className = 'page-card';
@@ -589,9 +661,9 @@
         const textItems = textContent.items
           .filter(item => item.str && item.str.trim() !== '')
           .map(item => {
-            const tx = pdfjsLib.Util.transform(viewport.transform, item.transform);
-            const fontHeight = Math.hypot(tx[2], tx[3]) || item.height * state.scale || 12;
-            const width = (item.width || 0) * state.scale || Math.max(fontHeight * item.str.length * 0.6, 16);
+            const tx = pdfjsLib.Util.transform(baseViewport.transform, item.transform);
+            const fontHeight = Math.hypot(tx[2], tx[3]) || item.height || 12;
+            const width = (item.width || 0) || Math.max(fontHeight * item.str.length * 0.6, 14);
             const left = tx[4];
             const top = tx[5] - fontHeight;
             return {
@@ -605,6 +677,7 @@
 
         state.pages.push({
           pageIndex: p - 1,
+          baseViewport,
           viewport,
           textItems,
           pageEl: pageCard,
@@ -614,7 +687,7 @@
       }
 
       renderAnnotationsOnOverlay();
-      if (state.searchInput.value.trim()) {
+      if (els.searchInput.value.trim()) {
         runSearch(false);
       }
     }
@@ -634,17 +707,24 @@
       const normQuery = normalizeForSearch(rawQuery);
       if (!normQuery) return;
 
+      const s = state.renderScale;
+
       for (const pageObj of state.pages) {
         for (const item of pageObj.textItems) {
           const normItem = normalizeForSearch(item.str);
           if (normItem.includes(normQuery)) {
             const key = makeTargetKey(pageObj.pageIndex, item.left, item.top, item.str);
+            const scaledLeft = item.left * s;
+            const scaledTop = item.top * s;
+            const scaledWidth = item.width * s;
+            const scaledHeight = item.height * s;
+
             const hitBox = document.createElement('div');
             hitBox.className = 'hit-box';
-            hitBox.style.left = `${item.left - 2}px`;
-            hitBox.style.top = `${item.top - 2}px`;
-            hitBox.style.width = `${item.width + 4}px`;
-            hitBox.style.height = `${item.height + 4}px`;
+            hitBox.style.left = `${scaledLeft - 2}px`;
+            hitBox.style.top = `${scaledTop - 2}px`;
+            hitBox.style.width = `${scaledWidth + 4}px`;
+            hitBox.style.height = `${scaledHeight + 4}px`;
             hitBox.title = `${item.str} (P.${pageObj.pageIndex + 1})`;
 
             const hitRecord = {
@@ -720,7 +800,7 @@
 
       setTimeout(() => {
         const rect = targetEl.getBoundingClientRect();
-        const desiredTop = window.innerHeight * 0.42;
+        const desiredTop = window.innerHeight * 0.45;
         const deltaY = rect.top - desiredTop;
         if (Math.abs(deltaY) > 24) {
           window.scrollBy({ top: deltaY, behavior: 'smooth' });
@@ -746,14 +826,14 @@
       const margin = 8;
       const centerY = rect.top + rect.height / 2;
 
-      // ワードの真横（同一水平線上の右側。右端からはみ出す場合は左側）
       let left = rect.right + margin;
       if (left + barRect.width > window.innerWidth - 8) {
         left = Math.max(8, rect.left - barRect.width - margin);
       }
 
+      const toolbarHeight = document.querySelector('.toolbar')?.getBoundingClientRect().height || 110;
       let top = centerY - barRect.height / 2;
-      top = Math.max(46, Math.min(window.innerHeight - barRect.height - 10, top));
+      top = Math.max(toolbarHeight + 6, Math.min(window.innerHeight - barRect.height - 10, top));
 
       els.quickBar.style.left = `${Math.round(left)}px`;
       els.quickBar.style.top = `${Math.round(top)}px`;
@@ -804,39 +884,48 @@
 
     function renderAnnotationsOnOverlay() {
       state.pages.forEach(p => {
-        p.overlayEl.querySelectorAll('.anno-mark').forEach(el => el.remove());
+        p.overlayEl.querySelectorAll('.anno-mark, .anno-circle').forEach(el => el.remove());
       });
+
+      const s = state.renderScale;
 
       Object.values(state.annotations).forEach(anno => {
         const pageObj = state.pages[anno.pageIndex];
         if (!pageObj) return;
 
-        // ワードの真横（右側）に赤チェック・変更後赤文字を配置
-        const baseX = anno.left + anno.width + 6;
-        const baseY = anno.top - 1;
+        const leftPx = anno.left * s;
+        const topPx = anno.top * s;
+        const widthPx = anno.width * s;
+        const heightPx = anno.height * s;
 
         if (anno.checked) {
-          const checkEl = document.createElement('div');
-          checkEl.className = 'anno-mark anno-check';
-          checkEl.textContent = '✓';
-          checkEl.style.left = `${baseX}px`;
-          checkEl.style.top = `${baseY}px`;
-          checkEl.title = '赤チェック（クリックで選択）';
-          checkEl.addEventListener('click', (e) => {
+          const padX = Math.max(5, Math.round(6 * s));
+          const padY = Math.max(3, Math.round(4 * s));
+          const circleEl = document.createElement('div');
+          circleEl.className = 'anno-circle';
+          circleEl.style.left = `${Math.round(leftPx - padX)}px`;
+          circleEl.style.top = `${Math.round(topPx - padY)}px`;
+          circleEl.style.width = `${Math.round(widthPx + padX * 2)}px`;
+          circleEl.style.height = `${Math.round(heightPx + padY * 2)}px`;
+          circleEl.style.borderWidth = `${Math.max(1.5, +(2.4 * s).toFixed(1))}px`;
+          circleEl.title = '赤丸囲み（クリックで選択）';
+          circleEl.addEventListener('click', (e) => {
             e.stopPropagation();
             focusAnnotationTarget(anno);
           });
-          pageObj.overlayEl.appendChild(checkEl);
+          pageObj.overlayEl.appendChild(circleEl);
         }
 
         if (anno.replaceText && anno.replaceText.trim() !== '') {
           const textEl = document.createElement('div');
           textEl.className = 'anno-mark anno-text';
           textEl.textContent = anno.replaceText;
-          const offsetX = anno.checked ? baseX + 22 : baseX;
-          textEl.style.left = `${offsetX}px`;
-          textEl.style.top = `${baseY + 2}px`;
-          textEl.style.fontSize = `${Math.max(12, Math.min(18, Math.round(anno.height || 13)))}px`;
+          const offsetX = leftPx + widthPx + Math.max(6, Math.round(8 * s));
+          const fontPx = Math.max(10, Math.min(26, Math.round((anno.height || 13) * s)));
+          textEl.style.left = `${Math.round(offsetX)}px`;
+          textEl.style.top = `${Math.round(topPx)}px`;
+          textEl.style.fontSize = `${fontPx}px`;
+          textEl.style.padding = `${Math.max(1, Math.round(2 * s))}px ${Math.max(3, Math.round(5 * s))}px`;
           textEl.title = `変更後: ${anno.replaceText}`;
           textEl.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -861,12 +950,13 @@
 
       const pageObj = state.pages[anno.pageIndex];
       if (pageObj) {
+        const s = state.renderScale;
         const tempAnchor = document.createElement('div');
         tempAnchor.style.position = 'absolute';
-        tempAnchor.style.left = `${anno.left}px`;
-        tempAnchor.style.top = `${anno.top}px`;
-        tempAnchor.style.width = `${anno.width}px`;
-        tempAnchor.style.height = `${anno.height}px`;
+        tempAnchor.style.left = `${anno.left * s}px`;
+        tempAnchor.style.top = `${anno.top * s}px`;
+        tempAnchor.style.width = `${anno.width * s}px`;
+        tempAnchor.style.height = `${anno.height * s}px`;
         pageObj.overlayEl.appendChild(tempAnchor);
         positionQuickBarBesideElement(tempAnchor);
         setTimeout(() => tempAnchor.remove(), 50);
@@ -876,7 +966,7 @@
     function buildEditJsonObject() {
       return {
         app: 'pdf-serial-redline-viewer',
-        version: 1,
+        version: 2,
         targetFolder: 'DKC消火器',
         pdfFileName: state.pdfFileName,
         savedAt: new Date().toISOString(),
@@ -898,9 +988,6 @@
       syncQuickBarWithSelected();
     }
 
-    /**
-     * Googleドライブ「DKC消火器」フォルダから最新JSONを自動読み込み・復元
-     */
     async function restoreLatestJsonFromDrive(isAuto = false) {
       const endpoint = (els.gasUrlInput.value || state.gasUrl || '').trim();
       if (!endpoint) {
@@ -932,13 +1019,11 @@
       }
     }
 
-    /**
-     * Googleドライブ「DKC消火器」フォルダへ編集JSON（および任意で反映PDF）を保存
-     */
     async function saveToDrive(pdfBase64 = null, pdfFileName = null) {
       const endpoint = (els.gasUrlInput.value || state.gasUrl || '').trim();
       if (!endpoint) {
         updateDriveStatus('GAS URL未設定', 'warn');
+        alert('先に「GAS WebアプリURL」を入力してください。');
         return;
       }
       state.gasUrl = endpoint;
@@ -965,6 +1050,10 @@
           redirect: 'follow'
         });
 
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+
         const result = await res.json();
         if (result.ok) {
           const nowStr = new Date().toLocaleTimeString('ja-JP', {
@@ -972,13 +1061,15 @@
             minute: '2-digit',
             second: '2-digit'
           });
-          updateDriveStatus(`自動保存済 (${nowStr})`, 'ok');
+          updateDriveStatus(`ドライブ保存済 (${nowStr})`, 'ok');
         } else {
           updateDriveStatus(`保存失敗: ${result.error || ''}`, 'warn');
+          alert(`ドライブ保存に失敗しました: ${result.error || '不明なエラー'}`);
         }
       } catch (err) {
         console.error(err);
         updateDriveStatus('ドライブ保存通信エラー', 'warn');
+        alert('ドライブ保存中に通信エラーが発生しました。GASのデプロイURLとアクセス権限をご確認ください。');
       } finally {
         state.isSyncing = false;
       }
@@ -1014,53 +1105,51 @@
       const pdfDoc = await PDFDocument.load(state.pdfBytes);
       const pages = pdfDoc.getPages();
 
-      // ページごとに赤チェック・変更後文字をオーバーレイ描画
       for (const anno of Object.values(state.annotations)) {
         const pageObj = state.pages[anno.pageIndex];
         const pdfPage = pages[anno.pageIndex];
         if (!pageObj || !pdfPage) continue;
 
         const { width: pdfWidth, height: pdfHeight } = pdfPage.getSize();
-        const scaleX = pdfWidth / pageObj.viewport.width;
-        const scaleY = pdfHeight / pageObj.viewport.height;
+        const scaleX = pdfWidth / pageObj.baseViewport.width;
+        const scaleY = pdfHeight / pageObj.baseViewport.height;
 
-        const pdfX = (anno.left + anno.width + 6) * scaleX;
-        const pdfTopY = (anno.top - 1) * scaleY;
-        const pdfBottomY = pdfHeight - pdfTopY - 12;
+        const baseLeft = anno.left * scaleX;
+        const baseTop = anno.top * scaleY;
+        const baseW = anno.width * scaleX;
+        const baseH = anno.height * scaleY;
+        const baseBottom = pdfHeight - (baseTop + baseH);
 
         if (anno.checked) {
-          // 赤チェック（レ点ライン描画で日本語フォント欠落を回避）
-          pdfPage.drawLine({
-            start: { x: pdfX, y: pdfBottomY + 5 },
-            end: { x: pdfX + 4, y: pdfBottomY + 1 },
-            color: rgb(0.86, 0.15, 0.15),
-            thickness: 2
-          });
-          pdfPage.drawLine({
-            start: { x: pdfX + 4, y: pdfBottomY + 1 },
-            end: { x: pdfX + 11, y: pdfBottomY + 10 },
-            color: rgb(0.86, 0.15, 0.15),
-            thickness: 2
+          const padX = 4;
+          const padY = 2.5;
+          pdfPage.drawEllipse({
+            x: baseLeft + baseW / 2,
+            y: baseBottom + baseH / 2,
+            xScale: Math.max(8, baseW / 2 + padX),
+            yScale: Math.max(6, baseH / 2 + padY),
+            borderColor: rgb(0.86, 0.15, 0.15),
+            borderWidth: 1.8
           });
         }
 
         if (anno.replaceText && anno.replaceText.trim() !== '') {
-          // ASCII/数字中心のテキストは標準フォントで直接描画し、非ASCII文字はCanvas画像化で描画
           const textVal = anno.replaceText.trim();
-          const hasNonAscii = /[^ -~]/.test(textVal);
-          const textX = anno.checked ? pdfX + 16 : pdfX;
+          const hasNonAscii = /[^\x20-\x7E]/.test(textVal);
+          const textX = baseLeft + baseW + 6;
+          const textY = baseBottom + 1;
 
           if (!hasNonAscii) {
             pdfPage.drawText(textVal, {
               x: textX,
-              y: pdfBottomY + 2,
+              y: textY,
               size: 10,
               color: rgb(0.86, 0.15, 0.15)
             });
           } else {
             const c = document.createElement('canvas');
-            c.width = Math.max(120, textVal.length * 24);
-            c.height = 32;
+            c.width = Math.max(140, textVal.length * 26);
+            c.height = 34;
             const g = c.getContext('2d');
             g.font = 'bold 20px sans-serif';
             g.fillStyle = '#dc2626';
@@ -1068,10 +1157,10 @@
             const pngBytes = await fetch(c.toDataURL('image/png')).then(r => r.arrayBuffer());
             const pngImg = await pdfDoc.embedPng(pngBytes);
             const aspect = pngImg.width / pngImg.height;
-            const drawH = 12 * scaleY;
+            const drawH = Math.max(11, baseH);
             pdfPage.drawImage(pngImg, {
               x: textX,
-              y: pdfBottomY,
+              y: textY,
               width: drawH * aspect,
               height: drawH
             });
@@ -1082,7 +1171,6 @@
       const outBytes = await pdfDoc.save();
       const outFileName = `${getBaseName()}_反映済.pdf`;
 
-      // ローカルダウンロード
       const blob = new Blob([outBytes], { type: 'application/pdf' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
@@ -1090,7 +1178,6 @@
       a.click();
       URL.revokeObjectURL(a.href);
 
-      // GAS設定済なら「DKC消火器」フォルダへ反映PDF＋最新JSONを保存
       if ((els.gasUrlInput.value || state.gasUrl || '').trim()) {
         let binary = '';
         for (let i = 0; i < outBytes.length; i++) {
@@ -1100,122 +1187,7 @@
       }
     }
 
-    // イベント登録
-    els.openPdfBtn.addEventListener('click', () => els.pdfFileInput.click());
-    els.pdfFileInput.addEventListener('change', async (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (file) await loadPdfFromFile(file);
-      e.target.value = '';
-    });
-
-    els.searchBtn.addEventListener('click', () => runSearch(true));
-    els.searchInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        if (state.hits.length > 0 && normalizeForSearch(state.hits[0].text).includes(normalizeForSearch(els.searchInput.value))) {
-          const nextIdx = (state.activeHitIndex + 1) % state.hits.length;
-          selectHit(nextIdx, true);
-        } else {
-          runSearch(true);
-        }
-      }
-    });
-
-    els.prevHitBtn.addEventListener('click', () => {
-      if (state.hits.length === 0) return;
-      const idx = (state.activeHitIndex - 1 + state.hits.length) % state.hits.length;
-      selectHit(idx, true);
-    });
-
-    els.nextHitBtn.addEventListener('click', () => {
-      if (state.hits.length === 0) return;
-      const idx = (state.activeHitIndex + 1) % state.hits.length;
-      selectHit(idx, true);
-    });
-
-    els.zoomOutBtn.addEventListener('click', async () => {
-      if (!state.pdfDoc) return;
-      state.scale = Math.max(0.6, +(state.scale - 0.15).toFixed(2));
-      els.zoomLabel.textContent = `${Math.round(state.scale * 100)}%`;
-      await renderAllPages();
-    });
-
-    els.zoomInBtn.addEventListener('click', async () => {
-      if (!state.pdfDoc) return;
-      state.scale = Math.min(2.5, +(state.scale + 0.15).toFixed(2));
-      els.zoomLabel.textContent = `${Math.round(state.scale * 100)}%`;
-      await renderAllPages();
-    });
-
-    els.toggleCheckBtn.addEventListener('click', () => {
-      upsertSelectedAnnotation(anno => {
-        anno.checked = !anno.checked;
-      });
-    });
-
-    els.replaceTextInput.addEventListener('input', (e) => {
-      const val = e.target.value;
-      upsertSelectedAnnotation(anno => {
-        anno.replaceText = val;
-      });
-    });
-
-    els.clearTargetAnnoBtn.addEventListener('click', () => {
-      if (!state.selectedTarget) return;
-      delete state.annotations[state.selectedTarget.key];
-      renderAnnotationsOnOverlay();
-      syncQuickBarWithSelected();
-      scheduleAutoSaveToDrive();
-    });
-
-    els.clearAllBtn.addEventListener('click', () => {
-      if (!confirm('すべての赤チェックと変更後文字を消去しますか？')) return;
-      state.annotations = {};
-      renderAnnotationsOnOverlay();
-      syncQuickBarWithSelected();
-      scheduleAutoSaveToDrive();
-    });
-
-    els.restoreDriveBtn.addEventListener('click', () => restoreLatestJsonFromDrive(false));
-    els.saveDriveBtn.addEventListener('click', () => saveToDrive());
-    els.exportJsonBtn.addEventListener('click', downloadJsonLocally);
-    els.exportPdfBtn.addEventListener('click', exportAnnotatedPdf);
-
-    els.gasUrlInput.addEventListener('change', () => {
-      state.gasUrl = els.gasUrlInput.value.trim();
-      localStorage.setItem(DEFAULT_GAS_URL_STORAGE_KEY, state.gasUrl);
-      updateDriveStatus(state.gasUrl ? 'GAS URL保存済' : '未連携');
-    });
-
-    window.addEventListener('scroll', () => {
-      if (state.activeHitIndex >= 0 && state.hits[state.activeHitIndex]) {
-        positionQuickBarBesideElement(state.hits[state.activeHitIndex].el);
-      }
-    }, { passive: true });
-
-    window.addEventListener('resize', () => {
-      if (state.activeHitIndex >= 0 && state.hits[state.activeHitIndex]) {
-        positionQuickBarBesideElement(state.hits[state.activeHitIndex].el);
-      }
-    });
-
-    document.addEventListener('click', (e) => {
-      if (!e.target.closest('.quick-bar') && !e.target.closest('.hit-box') && !e.target.closest('.anno-mark')) {
-        hideQuickBar();
-      }
-    });
-
-
-    els.calcYearTypeBtn = document.getElementById('calcYearTypeBtn');
-    els.summaryModalBackdrop = document.getElementById('summaryModalBackdrop');
-    els.summaryModalBody = document.getElementById('summaryModalBody');
-    els.closeSummaryModalBtn = document.getElementById('closeSummaryModalBtn');
-    els.copySummaryCsvBtn = document.getElementById('copySummaryCsvBtn');
-
-    let lastSummaryRows = [];
-
     function extractExtinguisherCountsFromPages() {
-      // 消火器一覧表（No. / 設置場所 / 種別 / メーカー / 型式 / 製造番号 / 製造年 / 備考）の行座標から種別と製造年を抽出
       const records = [];
       const yearRegex = /^(19\d{2}|20\d{2}|R\d{1,2}|令和\d{1,2}年?)$/;
       const knownTypes = ['ABC-10蓄圧', 'ABC-10', 'CO2-7', 'CO2', '粉末', '泡', '強化液', '二酸化炭素', 'ハロゲン化物', '水'];
@@ -1224,14 +1196,13 @@
         const items = pageObj.textItems;
         if (!items || items.length === 0) continue;
 
-        // 同一行（Y座標が近い要素）をグルーピング
         const sorted = [...items].sort((a, b) => a.top - b.top || a.left - b.left);
         const rows = [];
         for (const item of sorted) {
           const centerY = item.top + item.height / 2;
           let targetRow = null;
           for (const r of rows) {
-            if (Math.abs(r.centerY - centerY) <= Math.max(8, item.height * 0.65)) {
+            if (Math.abs(r.centerY - centerY) <= Math.max(6, item.height * 0.65)) {
               targetRow = r;
               break;
             }
@@ -1248,29 +1219,24 @@
           const rowTexts = row.items.map(i => i.str.trim()).filter(Boolean);
           const joined = rowTexts.join(' ');
 
-          // ヘッダー行・備考注記行は除外
           if (joined.includes('製造番号') && joined.includes('製造年')) continue;
           if (joined.includes('消火器一覧表')) continue;
           if (rowTexts.length < 3) continue;
 
-          // 4桁西暦などの製造年を検出
           let foundYear = '';
           for (const it of row.items) {
             const t = it.str.trim().normalize('NFKC');
             const m4 = t.match(/\b(20\d{2}|19\d{2})\b/);
             if (m4) {
-              // 製造番号(通常5〜6桁)と区別するため西暦範囲かつ製造番号列以外を優先
               const val = Number(m4[1]);
               if (val >= 1990 && val <= 2035 && t.length <= 6) {
-                // 製造年列の目安（右寄りに配置されることが多い）
-                if (it.left > pageObj.viewport.width * 0.55 || yearRegex.test(t)) {
+                if (it.left > pageObj.baseViewport.width * 0.55 || yearRegex.test(t)) {
                   foundYear = m4[1] + '年';
                 }
               }
             }
           }
 
-          // 種別を検出（既知種別または型式/種別付近の文字列）
           let foundType = '';
           for (const kt of knownTypes) {
             if (rowTexts.some(t => t.replace(/\s+/g, '').includes(kt.replace(/\s+/g, '')))) {
@@ -1279,12 +1245,10 @@
             }
           }
 
-          // 行内に「ABC-10」や「CO2-7」が含まれる場合、より具体的な表記を優先
           if (joined.includes('ABC-10蓄圧')) foundType = 'ABC-10蓄圧';
           else if (joined.includes('ABC-10') && !foundType) foundType = 'ABC-10';
           if (joined.includes('CO2-7')) foundType = 'CO2-7';
 
-          // 製造番号（5〜6桁数字）が存在する行を消火器データ行として判定
           const hasSerial = rowTexts.some(t => /^\d{5,6}$/.test(t.trim()));
           if (hasSerial && foundType) {
             records.push({
@@ -1296,7 +1260,6 @@
         }
       }
 
-      // 種別 -> 製造年 -> 本数 の集計マップを構築
       const typeMap = new Map();
       for (const rec of records) {
         if (!typeMap.has(rec.type)) {
@@ -1388,7 +1351,98 @@
         .replace(/"/g, '&quot;');
     }
 
+    els.openPdfBtn.addEventListener('click', () => els.pdfFileInput.click());
+    els.pdfFileInput.addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (file) await loadPdfFromFile(file);
+      e.target.value = '';
+    });
+
+    els.searchBtn.addEventListener('click', () => runSearch(true));
+    els.searchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const q = normalizeForSearch(els.searchInput.value);
+        if (state.hits.length > 0 && q && normalizeForSearch(state.hits[0].text).includes(q)) {
+          const nextIdx = (state.activeHitIndex + 1) % state.hits.length;
+          selectHit(nextIdx, true);
+        } else {
+          runSearch(true);
+        }
+      }
+    });
+
+    els.prevHitBtn.addEventListener('click', () => {
+      if (state.hits.length === 0) return;
+      const idx = (state.activeHitIndex - 1 + state.hits.length) % state.hits.length;
+      selectHit(idx, true);
+    });
+
+    els.nextHitBtn.addEventListener('click', () => {
+      if (state.hits.length === 0) return;
+      const idx = (state.activeHitIndex + 1) % state.hits.length;
+      selectHit(idx, true);
+    });
+
+    els.zoomOutBtn.addEventListener('click', async () => {
+      if (!state.pdfDoc) return;
+      state.isFitToScreen = false;
+      state.renderScale = Math.max(0.35, +(state.renderScale - 0.15).toFixed(3));
+      updateZoomLabel();
+      await renderAllPages();
+    });
+
+    els.zoomInBtn.addEventListener('click', async () => {
+      if (!state.pdfDoc) return;
+      state.isFitToScreen = false;
+      state.renderScale = Math.min(2.5, +(state.renderScale + 0.15).toFixed(3));
+      updateZoomLabel();
+      await renderAllPages();
+    });
+
+    els.fitWidthBtn.addEventListener('click', async () => {
+      if (!state.pdfDoc) return;
+      state.isFitToScreen = true;
+      state.renderScale = await computeFitScale();
+      updateZoomLabel();
+      await renderAllPages();
+    });
+
+    els.toggleCheckBtn.addEventListener('click', () => {
+      upsertSelectedAnnotation(anno => {
+        anno.checked = !anno.checked;
+      });
+    });
+
+    els.replaceTextInput.addEventListener('input', (e) => {
+      const val = e.target.value;
+      upsertSelectedAnnotation(anno => {
+        anno.replaceText = val;
+      });
+    });
+
+    els.clearTargetAnnoBtn.addEventListener('click', () => {
+      if (!state.selectedTarget) return;
+      delete state.annotations[state.selectedTarget.key];
+      renderAnnotationsOnOverlay();
+      syncQuickBarWithSelected();
+      scheduleAutoSaveToDrive();
+    });
+
+    els.clearAllBtn.addEventListener('click', () => {
+      if (!confirm('すべての赤丸囲みと変更後文字を消去しますか？')) return;
+      state.annotations = {};
+      renderAnnotationsOnOverlay();
+      syncQuickBarWithSelected();
+      scheduleAutoSaveToDrive();
+    });
+
+    els.restoreDriveBtn.addEventListener('click', () => restoreLatestJsonFromDrive(false));
+    els.saveDriveBtn.addEventListener('click', () => saveToDrive());
+    els.exportJsonBtn.addEventListener('click', downloadJsonLocally);
+    els.exportPdfBtn.addEventListener('click', exportAnnotatedPdf);
     els.calcYearTypeBtn.addEventListener('click', openYearTypeSummaryModal);
+
     els.closeSummaryModalBtn.addEventListener('click', () => {
       els.summaryModalBackdrop.classList.remove('open');
     });
@@ -1408,6 +1462,34 @@
         alert('集計結果をCSV形式でコピーしました。');
       } catch {
         alert('クリップボードへのコピーに失敗しました。');
+      }
+    });
+
+    els.gasUrlInput.addEventListener('change', () => {
+      state.gasUrl = els.gasUrlInput.value.trim();
+      localStorage.setItem(DEFAULT_GAS_URL_STORAGE_KEY, state.gasUrl);
+      updateDriveStatus(state.gasUrl ? 'GAS URL保存済' : '未連携');
+    });
+
+    window.addEventListener('resize', async () => {
+      if (state.pdfDoc && state.isFitToScreen) {
+        state.renderScale = await computeFitScale();
+        updateZoomLabel();
+        await renderAllPages();
+      } else if (state.activeHitIndex >= 0 && state.hits[state.activeHitIndex]) {
+        positionQuickBarBesideElement(state.hits[state.activeHitIndex].el);
+      }
+    });
+
+    window.addEventListener('scroll', () => {
+      if (state.activeHitIndex >= 0 && state.hits[state.activeHitIndex]) {
+        positionQuickBarBesideElement(state.hits[state.activeHitIndex].el);
+      }
+    }, { passive: true });
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.quick-bar') && !e.target.closest('.hit-box') && !e.target.closest('.anno-mark') && !e.target.closest('.anno-circle')) {
+        hideQuickBar();
       }
     });
 
