@@ -213,6 +213,7 @@
       border: 1px solid rgba(220, 38, 38, 0.35);
     }
 
+    /* 選択ワードの真横に表示するコンパクト操作バー */
     .quick-bar {
       position: fixed;
       z-index: 200;
@@ -270,6 +271,107 @@
       cursor: pointer;
     }
 
+
+    .summary-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 300;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .summary-modal-backdrop.open {
+      display: flex;
+    }
+
+    .summary-modal {
+      width: 100%;
+      max-width: 720px;
+      max-height: 85vh;
+      background: #ffffff;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      box-shadow: 0 16px 40px rgba(15, 23, 42, 0.25);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .summary-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .summary-header h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .summary-body {
+      padding: 14px 16px;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .summary-type-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fff;
+    }
+
+    .summary-type-title {
+      padding: 8px 12px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+      font-weight: 800;
+      font-size: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .summary-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .summary-table th,
+    .summary-table td {
+      padding: 7px 12px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+    }
+
+    .summary-table th {
+      background: #f1f5f9;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .summary-table td.num,
+    .summary-table th.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .summary-table tr:last-child td {
+      border-bottom: none;
+      font-weight: 800;
+      background: #fffbeb;
+    }
+
     @media print {
       .toolbar, .quick-bar, .page-label, .empty-state {
         display: none !important;
@@ -312,12 +414,14 @@
     <button type="button" class="btn" id="saveDriveBtn">ドライブ保存</button>
     <button type="button" class="btn" id="exportJsonBtn">JSON保存</button>
     <button type="button" class="btn" id="exportPdfBtn">反映PDF保存</button>
+    <button type="button" class="btn" id="calcYearTypeBtn">年数本数算出</button>
     <button type="button" class="btn btn-danger-outline" id="clearAllBtn">全消去</button>
 
     <input type="url" id="gasUrlInput" placeholder="GAS WebアプリURL (DKC消火器)" />
     <span class="status-pill" id="driveStatus">未連携</span>
   </div>
 
+  <!-- 選択ワードの真横に表示するシンプル操作バー -->
   <div class="quick-bar" id="quickActionBar" role="region" aria-label="赤入れ操作">
     <button type="button" class="btn-check" id="toggleCheckBtn">✓ 赤チェック</button>
     <input type="text" id="replaceTextInput" placeholder="変更後の文字..." autocomplete="off" />
@@ -334,6 +438,20 @@
     </div>
   </div>
 
+
+  <div class="summary-modal-backdrop" id="summaryModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="summaryModalTitle">
+    <div class="summary-modal">
+      <div class="summary-header">
+        <h2 id="summaryModalTitle">消火器 種類別・製造年別 本数集計</h2>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn" id="copySummaryCsvBtn">CSVコピー</button>
+          <button type="button" class="btn" id="closeSummaryModalBtn">閉じる</button>
+        </div>
+      </div>
+      <div class="summary-body" id="summaryModalBody"></div>
+    </div>
+  </div>
+
   <script>
     pdfjsLib.GlobalWorkerOptions.workerSrc =
       'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -346,11 +464,11 @@
       pdfDoc: null,
       pdfFileName: '',
       scale: 1.2,
-      pages: [],
-      hits: [],
+      pages: [], // { pageIndex, viewport, textItems, pageEl, canvasEl, overlayEl }
+      hits: [],  // { id, pageIndex, text, left, top, width, height, el }
       activeHitIndex: -1,
-      selectedTarget: null,
-      annotations: {},
+      selectedTarget: null, // { key, pageIndex, text, left, top, width, height }
+      annotations: {}, // key -> { key, pageIndex, checked, replaceText, left, top, width, height, text, updatedAt }
       gasUrl: '',
       autoSaveTimer: null,
       isSyncing: false
@@ -427,6 +545,7 @@
       await renderAllPages();
       updateHitCounter();
 
+      // 「DKC消火器」フォルダから最新編集JSONを自動読み込み・復元
       if (state.gasUrl) {
         await restoreLatestJsonFromDrive(true);
       }
@@ -627,6 +746,7 @@
       const margin = 8;
       const centerY = rect.top + rect.height / 2;
 
+      // ワードの真横（同一水平線上の右側。右端からはみ出す場合は左側）
       let left = rect.right + margin;
       if (left + barRect.width > window.innerWidth - 8) {
         left = Math.max(8, rect.left - barRect.width - margin);
@@ -691,6 +811,7 @@
         const pageObj = state.pages[anno.pageIndex];
         if (!pageObj) return;
 
+        // ワードの真横（右側）に赤チェック・変更後赤文字を配置
         const baseX = anno.left + anno.width + 6;
         const baseY = anno.top - 1;
 
@@ -777,6 +898,9 @@
       syncQuickBarWithSelected();
     }
 
+    /**
+     * Googleドライブ「DKC消火器」フォルダから最新JSONを自動読み込み・復元
+     */
     async function restoreLatestJsonFromDrive(isAuto = false) {
       const endpoint = (els.gasUrlInput.value || state.gasUrl || '').trim();
       if (!endpoint) {
@@ -808,6 +932,9 @@
       }
     }
 
+    /**
+     * Googleドライブ「DKC消火器」フォルダへ編集JSON（および任意で反映PDF）を保存
+     */
     async function saveToDrive(pdfBase64 = null, pdfFileName = null) {
       const endpoint = (els.gasUrlInput.value || state.gasUrl || '').trim();
       if (!endpoint) {
@@ -887,6 +1014,7 @@
       const pdfDoc = await PDFDocument.load(state.pdfBytes);
       const pages = pdfDoc.getPages();
 
+      // ページごとに赤チェック・変更後文字をオーバーレイ描画
       for (const anno of Object.values(state.annotations)) {
         const pageObj = state.pages[anno.pageIndex];
         const pdfPage = pages[anno.pageIndex];
@@ -901,6 +1029,7 @@
         const pdfBottomY = pdfHeight - pdfTopY - 12;
 
         if (anno.checked) {
+          // 赤チェック（レ点ライン描画で日本語フォント欠落を回避）
           pdfPage.drawLine({
             start: { x: pdfX, y: pdfBottomY + 5 },
             end: { x: pdfX + 4, y: pdfBottomY + 1 },
@@ -916,8 +1045,9 @@
         }
 
         if (anno.replaceText && anno.replaceText.trim() !== '') {
+          // ASCII/数字中心のテキストは標準フォントで直接描画し、非ASCII文字はCanvas画像化で描画
           const textVal = anno.replaceText.trim();
-          const hasNonAscii = /[^\x20-\x7E]/.test(textVal);
+          const hasNonAscii = /[^ -~]/.test(textVal);
           const textX = anno.checked ? pdfX + 16 : pdfX;
 
           if (!hasNonAscii) {
@@ -952,6 +1082,7 @@
       const outBytes = await pdfDoc.save();
       const outFileName = `${getBaseName()}_反映済.pdf`;
 
+      // ローカルダウンロード
       const blob = new Blob([outBytes], { type: 'application/pdf' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
@@ -959,6 +1090,7 @@
       a.click();
       URL.revokeObjectURL(a.href);
 
+      // GAS設定済なら「DKC消火器」フォルダへ反映PDF＋最新JSONを保存
       if ((els.gasUrlInput.value || state.gasUrl || '').trim()) {
         let binary = '';
         for (let i = 0; i < outBytes.length; i++) {
@@ -968,6 +1100,7 @@
       }
     }
 
+    // イベント登録
     els.openPdfBtn.addEventListener('click', () => els.pdfFileInput.click());
     els.pdfFileInput.addEventListener('change', async (e) => {
       const file = e.target.files && e.target.files[0];
@@ -1069,6 +1202,212 @@
     document.addEventListener('click', (e) => {
       if (!e.target.closest('.quick-bar') && !e.target.closest('.hit-box') && !e.target.closest('.anno-mark')) {
         hideQuickBar();
+      }
+    });
+
+
+    els.calcYearTypeBtn = document.getElementById('calcYearTypeBtn');
+    els.summaryModalBackdrop = document.getElementById('summaryModalBackdrop');
+    els.summaryModalBody = document.getElementById('summaryModalBody');
+    els.closeSummaryModalBtn = document.getElementById('closeSummaryModalBtn');
+    els.copySummaryCsvBtn = document.getElementById('copySummaryCsvBtn');
+
+    let lastSummaryRows = [];
+
+    function extractExtinguisherCountsFromPages() {
+      // 消火器一覧表（No. / 設置場所 / 種別 / メーカー / 型式 / 製造番号 / 製造年 / 備考）の行座標から種別と製造年を抽出
+      const records = [];
+      const yearRegex = /^(19\d{2}|20\d{2}|R\d{1,2}|令和\d{1,2}年?)$/;
+      const knownTypes = ['ABC-10蓄圧', 'ABC-10', 'CO2-7', 'CO2', '粉末', '泡', '強化液', '二酸化炭素', 'ハロゲン化物', '水'];
+
+      for (const pageObj of state.pages) {
+        const items = pageObj.textItems;
+        if (!items || items.length === 0) continue;
+
+        // 同一行（Y座標が近い要素）をグルーピング
+        const sorted = [...items].sort((a, b) => a.top - b.top || a.left - b.left);
+        const rows = [];
+        for (const item of sorted) {
+          const centerY = item.top + item.height / 2;
+          let targetRow = null;
+          for (const r of rows) {
+            if (Math.abs(r.centerY - centerY) <= Math.max(8, item.height * 0.65)) {
+              targetRow = r;
+              break;
+            }
+          }
+          if (!targetRow) {
+            rows.push({ centerY, items: [item] });
+          } else {
+            targetRow.items.push(item);
+          }
+        }
+
+        for (const row of rows) {
+          row.items.sort((a, b) => a.left - b.left);
+          const rowTexts = row.items.map(i => i.str.trim()).filter(Boolean);
+          const joined = rowTexts.join(' ');
+
+          // ヘッダー行・備考注記行は除外
+          if (joined.includes('製造番号') && joined.includes('製造年')) continue;
+          if (joined.includes('消火器一覧表')) continue;
+          if (rowTexts.length < 3) continue;
+
+          // 4桁西暦などの製造年を検出
+          let foundYear = '';
+          for (const it of row.items) {
+            const t = it.str.trim().normalize('NFKC');
+            const m4 = t.match(/\b(20\d{2}|19\d{2})\b/);
+            if (m4) {
+              // 製造番号(通常5〜6桁)と区別するため西暦範囲かつ製造番号列以外を優先
+              const val = Number(m4[1]);
+              if (val >= 1990 && val <= 2035 && t.length <= 6) {
+                // 製造年列の目安（右寄りに配置されることが多い）
+                if (it.left > pageObj.viewport.width * 0.55 || yearRegex.test(t)) {
+                  foundYear = m4[1] + '年';
+                }
+              }
+            }
+          }
+
+          // 種別を検出（既知種別または型式/種別付近の文字列）
+          let foundType = '';
+          for (const kt of knownTypes) {
+            if (rowTexts.some(t => t.replace(/\s+/g, '').includes(kt.replace(/\s+/g, '')))) {
+              foundType = kt;
+              break;
+            }
+          }
+
+          // 行内に「ABC-10」や「CO2-7」が含まれる場合、より具体的な表記を優先
+          if (joined.includes('ABC-10蓄圧')) foundType = 'ABC-10蓄圧';
+          else if (joined.includes('ABC-10') && !foundType) foundType = 'ABC-10';
+          if (joined.includes('CO2-7')) foundType = 'CO2-7';
+
+          // 製造番号（5〜6桁数字）が存在する行を消火器データ行として判定
+          const hasSerial = rowTexts.some(t => /^\d{5,6}$/.test(t.trim()));
+          if (hasSerial && foundType) {
+            records.push({
+              page: pageObj.pageIndex + 1,
+              type: foundType,
+              year: foundYear || '製造年不明'
+            });
+          }
+        }
+      }
+
+      // 種別 -> 製造年 -> 本数 の集計マップを構築
+      const typeMap = new Map();
+      for (const rec of records) {
+        if (!typeMap.has(rec.type)) {
+          typeMap.set(rec.type, new Map());
+        }
+        const yearMap = typeMap.get(rec.type);
+        yearMap.set(rec.year, (yearMap.get(rec.year) || 0) + 1);
+      }
+
+      return { totalCount: records.length, typeMap };
+    }
+
+    function openYearTypeSummaryModal() {
+      if (!state.pages || state.pages.length === 0) {
+        alert('先にPDFを開いてください。');
+        return;
+      }
+
+      const { totalCount, typeMap } = extractExtinguisherCountsFromPages();
+      lastSummaryRows = [];
+
+      if (totalCount === 0 || typeMap.size === 0) {
+        els.summaryModalBody.innerHTML =
+          '<p style="margin:0; color:var(--text-muted); font-size:14px;">一覧表から消火器の種類・製造年データを検出できませんでした。消火器一覧表が含まれるPDFかご確認ください。</p>';
+        els.summaryModalBackdrop.classList.add('open');
+        return;
+      }
+
+      const fragments = [];
+      const grandTotalEl = document.createElement('div');
+      grandTotalEl.style.fontSize = '13px';
+      grandTotalEl.style.fontWeight = '700';
+      grandTotalEl.style.color = 'var(--text-muted)';
+      grandTotalEl.textContent = `検出合計：${totalCount} 本（${typeMap.size} 種類）`;
+      fragments.push(grandTotalEl);
+
+      for (const [typeName, yearMap] of typeMap.entries()) {
+        const card = document.createElement('div');
+        card.className = 'summary-type-card';
+
+        const entries = Array.from(yearMap.entries()).sort((a, b) => {
+          if (a[0] === '製造年不明') return 1;
+          if (b[0] === '製造年不明') return -1;
+          return a[0].localeCompare(b[0], 'ja');
+        });
+
+        let typeSubtotal = 0;
+        for (const [, cnt] of entries) typeSubtotal += cnt;
+
+        const titleBar = document.createElement('div');
+        titleBar.className = 'summary-type-title';
+        titleBar.innerHTML = `<span>種別：${escapeHtml(typeName)}</span><span>小計：${typeSubtotal} 本</span>`;
+        card.appendChild(titleBar);
+
+        const table = document.createElement('table');
+        table.className = 'summary-table';
+        table.innerHTML = `
+          <thead>
+            <tr>
+              <th>製造年</th>
+              <th class="num">本数</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${entries.map(([yr, cnt]) => {
+              lastSummaryRows.push({ type: typeName, year: yr, count: cnt });
+              return `<tr><td>${escapeHtml(yr)}</td><td class="num">${cnt} 本</td></tr>`;
+            }).join('')}
+            <tr>
+              <td>合計（${escapeHtml(typeName)}）</td>
+              <td class="num">${typeSubtotal} 本</td>
+            </tr>
+          </tbody>
+        `;
+        card.appendChild(table);
+        fragments.push(card);
+      }
+
+      els.summaryModalBody.innerHTML = '';
+      fragments.forEach(node => els.summaryModalBody.appendChild(node));
+      els.summaryModalBackdrop.classList.add('open');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    els.calcYearTypeBtn.addEventListener('click', openYearTypeSummaryModal);
+    els.closeSummaryModalBtn.addEventListener('click', () => {
+      els.summaryModalBackdrop.classList.remove('open');
+    });
+    els.summaryModalBackdrop.addEventListener('click', (e) => {
+      if (e.target === els.summaryModalBackdrop) {
+        els.summaryModalBackdrop.classList.remove('open');
+      }
+    });
+    els.copySummaryCsvBtn.addEventListener('click', async () => {
+      if (lastSummaryRows.length === 0) return;
+      const csvLines = ['消火器の種類,製造年,本数'];
+      for (const r of lastSummaryRows) {
+        csvLines.push(`"${r.type}","${r.year}",${r.count}`);
+      }
+      try {
+        await navigator.clipboard.writeText(csvLines.join('\n'));
+        alert('集計結果をCSV形式でコピーしました。');
+      } catch {
+        alert('クリップボードへのコピーに失敗しました。');
       }
     });
 
