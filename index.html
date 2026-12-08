@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, user-scalable=yes" />
-  <title>PDF製造番号・ワード検索＆赤入れビューア（DKC消火器 重なり防止版）</title>
+  <title>PDF製造番号・ワード検索＆赤入れビューア（DKC消火器 座標補正版）</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
   <script src="https://unpkg.com/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js"></script>
@@ -664,22 +664,32 @@
         ctx.imageSmoothingQuality = 'high';
         await page.render({ canvasContext: ctx, viewport: hiResViewport }).promise;
 
-        // 基準座標（scale=1.0）でテキスト位置を保持
+        // 基準座標（scale=1.0）でテキスト位置を正確に保持（回転・CropBox対応）
         const textContent = await page.getTextContent();
         const textItems = textContent.items
           .filter(item => item.str && item.str.trim() !== '')
           .map(item => {
-            const tx = pdfjsLib.Util.transform(baseViewport.transform, item.transform);
-            const fontHeight = Math.hypot(tx[2], tx[3]) || item.height || 12;
-            const width = (item.width || 0) || Math.max(fontHeight * item.str.length * 0.6, 14);
-            const left = tx[4];
-            const top = tx[5] - fontHeight;
+            const tr = item.transform;
+            const pdfX = tr[4];
+            const pdfY = tr[5];
+            const fontH = Math.hypot(tr[2], tr[3]) || item.height || 10;
+            const fontW = (item.width && item.width > 0) ? item.width : Math.max(fontH * item.str.length * 0.55, 10);
+            const rectVp = baseViewport.convertToViewportRectangle([
+              pdfX,
+              pdfY - fontH * 0.18,
+              pdfX + fontW,
+              pdfY + fontH * 0.88
+            ]);
+            const left = Math.min(rectVp[0], rectVp[2]);
+            const top = Math.min(rectVp[1], rectVp[3]);
+            const width = Math.max(6, Math.abs(rectVp[2] - rectVp[0]));
+            const height = Math.max(6, Math.abs(rectVp[3] - rectVp[1]));
             return {
               str: item.str,
               left,
               top,
               width,
-              height: fontHeight
+              height
             };
           });
 
@@ -696,7 +706,19 @@
 
       renderAnnotationsOnOverlay();
       if (els.searchInput.value.trim()) {
+        const prevIdx = state.activeHitIndex;
         runSearch(false);
+        if (state.hits.length > 0 && prevIdx >= 0 && prevIdx < state.hits.length) {
+          selectHit(prevIdx, false);
+        }
+      } else if (state.selectedTarget) {
+        const key = state.selectedTarget.key;
+        const anno = state.annotations[key];
+        if (anno) {
+          focusAnnotationTarget(anno);
+        } else {
+          hideQuickBar();
+        }
       }
     }
 
@@ -868,36 +890,30 @@
       const maxTop = Math.max(minTop, window.innerHeight - barRect.height - 14);
       const centerY = rect.top + rect.height / 2;
 
-      // 候補配置を優先順位順に評価し、ヒット枠（rect）と重ならない位置を選ぶ
       const candidates = [];
 
-      // 1. 同じ行の右側（画面内に収まる場合）
       const rightX = rect.right + margin;
       const sameLineY = Math.max(minTop, Math.min(maxTop, centerY - barRect.height / 2));
       if (rightX + barRect.width <= window.innerWidth - 8) {
         candidates.push({ left: rightX, top: sameLineY });
       }
 
-      // 2. 同じ行の左側（画面内に収まる場合）
       const leftX = rect.left - barRect.width - margin;
       if (leftX >= 8) {
         candidates.push({ left: leftX, top: sameLineY });
       }
 
-      // 3. ヒット行の真下（縦方向にずらして行と被らないようにする）
       const horizCenterX = Math.max(8, Math.min(window.innerWidth - barRect.width - 8, rect.left + rect.width / 2 - barRect.width / 2));
       const belowY = rect.bottom + Math.max(12, rect.height * 0.9);
       if (belowY <= maxTop) {
         candidates.push({ left: horizCenterX, top: belowY });
       }
 
-      // 4. ヒット行の真上（ツールバー下端より下に来る場合）
       const aboveY = rect.top - barRect.height - Math.max(12, rect.height * 0.9);
       if (aboveY >= minTop) {
         candidates.push({ left: horizCenterX, top: aboveY });
       }
 
-      // 5. フォールバック：画面下部（ツールバー下端より下）に配置
       candidates.push({
         left: horizCenterX,
         top: Math.max(minTop, Math.min(maxTop, rect.bottom + margin))
@@ -964,7 +980,6 @@
       scheduleAutoSaveToDrive();
     }
 
-    // 現在のrenderScaleに合わせて赤丸囲み・変更後赤文字をスケーリング描画
     function renderAnnotationsOnOverlay() {
       state.pages.forEach(p => {
         p.overlayEl.querySelectorAll('.anno-mark, .anno-circle').forEach(el => el.remove());
@@ -976,16 +991,17 @@
         const pageObj = state.pages[anno.pageIndex];
         if (!pageObj) return;
 
-        const leftPx = anno.left * s;
-        const topPx = anno.top * s;
-        const widthPx = anno.width * s;
-        const heightPx = anno.height * s;
+        const maxW = pageObj.viewport.width;
+        const maxH = pageObj.viewport.height;
+        const leftPx = Math.max(0, Math.min(maxW - 8, anno.left * s));
+        const topPx = Math.max(0, Math.min(maxH - 8, anno.top * s));
+        const widthPx = Math.max(8, Math.min(maxW - leftPx, anno.width * s));
+        const heightPx = Math.max(8, Math.min(maxH - topPx, anno.height * s));
 
         const padX = Math.max(4, Math.round(5 * s));
         const padY = Math.max(2, Math.round(3 * s));
 
         if (anno.checked) {
-          // セル内の文字を赤丸で囲む（対象文字に被らないよう枠線のみ・半透明背景なし）
           const circleEl = document.createElement('div');
           circleEl.className = 'anno-circle';
           circleEl.style.left = `${Math.round(leftPx - padX)}px`;
@@ -1006,7 +1022,6 @@
           const textEl = document.createElement('div');
           textEl.className = 'anno-mark anno-text';
           textEl.textContent = anno.replaceText;
-          // 赤丸や元文字と重ならないよう右外側（または赤丸の外側）に配置
           const circleRight = anno.checked ? (leftPx + widthPx + padX) : (leftPx + widthPx);
           const offsetX = circleRight + Math.max(8, Math.round(10 * s));
           const fontPx = Math.max(10, Math.min(24, Math.round((anno.height || 12) * s * 0.92)));
@@ -1107,7 +1122,6 @@
       }
     }
 
-    // ドライブ保存ボタン（手動保存・自動保存共通）
     async function saveToDrive(pdfBase64 = null, pdfFileName = null) {
       const endpoint = (els.gasUrlInput.value || state.gasUrl || '').trim();
       if (!endpoint) {
@@ -1210,7 +1224,6 @@
         const baseBottom = pdfHeight - (baseTop + baseH);
 
         if (anno.checked) {
-          // セル内の文字を赤丸（楕円枠）で囲む
           const padX = 4;
           const padY = 2.5;
           pdfPage.drawEllipse({
