@@ -1,4 +1,4 @@
- <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="DKC赤入れ" />
-  <title>PDF製造番号・ワード検索＆赤入れビューア（DKC消火器 スクロール・ページ切替バグ修正版）</title>
+  <title>PDF製造番号・ワード検索＆赤入れビューア（DKC消火器 PDF挿入・別画面表示版）</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
   <script src="https://unpkg.com/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js"></script>
@@ -477,6 +477,74 @@
       white-space: nowrap;
     }
 
+
+    .start-screen {
+      min-height: 100dvh;
+      padding: calc(28px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-app);
+    }
+    .start-card {
+      width: 100%;
+      max-width: 460px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px 22px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .start-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+    .start-desc {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+    .start-dropzone {
+      border: 2px dashed #93c5fd;
+      background: #eff6ff;
+      border-radius: 12px;
+      padding: 28px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .start-dropzone.dragover {
+      background: #dbeafe;
+      border-color: var(--primary);
+    }
+    .btn-start-open {
+      height: 48px;
+      padding: 0 24px;
+      font-size: 16px;
+      font-weight: 800;
+      border-radius: 10px;
+    }
+    .viewer-screen {
+      display: none;
+    }
+    .viewer-screen.active {
+      display: block;
+    }
+    .start-screen.hidden {
+      display: none;
+    }
+
     @media print {
       .toolbar, .quick-bar, .page-label, .empty-state {
         display: none !important;
@@ -501,10 +569,22 @@
   </style>
 </head>
 <body>
+  <section class="start-screen" id="startScreen" aria-label="PDF挿入画面">
+    <div class="start-card">
+      <h1 class="start-title">PDFを挿入</h1>
+      <p class="start-desc">PDFを選択すると、ページごとの表示・検索・保存ができる閲覧画面へ移動します。</p>
+      <div class="start-dropzone" id="startDropzone">
+        <button type="button" class="btn btn-primary btn-start-open" id="openPdfBtn">PDFを選択して開く</button>
+        <span style="font-size:12px; color:var(--text-muted);">またはここにPDFをドラッグ＆ドロップ</span>
+      </div>
+      <input type="file" id="pdfFileInput" accept="application/pdf,.pdf" style="display:none;" />
+    </div>
+  </section>
+
+  <div class="viewer-screen" id="viewerScreen">
   <div class="toolbar">
     <div class="toolbar-row">
-      <button type="button" class="btn btn-primary" id="openPdfBtn">PDFを開く</button>
-      <input type="file" id="pdfFileInput" accept="application/pdf,.pdf" style="display:none;" />
+      <button type="button" class="btn" id="backToStartBtn">← PDF変更</button>
 
       <button type="button" class="btn" id="prevHitBtn">前へ</button>
       <button type="button" class="btn" id="nextHitBtn">次へ</button>
@@ -549,13 +629,7 @@
   </div>
 
   <div class="workspace" id="workspace">
-    <div class="empty-state" id="emptyState">
-      <p style="font-weight:700; font-size:15px; margin:0 0 8px;">PDFを選択してください</p>
-      <p style="margin:0; font-size:13px;">
-        上部の「PDFを開く」からPDFを読み込むと、画面幅に合わせてページ全体を表示します。<br />
-        検索したワード・製造番号へ自動スクロールし、真横の操作バーから「◯ 赤丸囲み」や「変更後の赤文字」を反映できます。
-      </p>
-    </div>
+    <div class="empty-state" id="emptyState" style="display:none;"></div>
   </div>
 
   <div class="summary-modal-backdrop" id="summaryModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="summaryModalTitle">
@@ -570,6 +644,7 @@
       <div class="summary-body" id="summaryModalBody"></div>
     </div>
   </div>
+  </div><!-- /viewerScreen -->
 
   <script>
     pdfjsLib.GlobalWorkerOptions.workerSrc =
@@ -599,6 +674,10 @@
     };
 
     const els = {
+      startScreen: document.getElementById('startScreen'),
+      viewerScreen: document.getElementById('viewerScreen'),
+      startDropzone: document.getElementById('startDropzone'),
+      backToStartBtn: document.getElementById('backToStartBtn'),
       openPdfBtn: document.getElementById('openPdfBtn'),
       pdfFileInput: document.getElementById('pdfFileInput'),
       searchInput: document.getElementById('searchInput'),
@@ -636,6 +715,20 @@
     };
 
     let lastSummaryRows = [];
+
+    
+    function showStartScreen() {
+      hideQuickBar();
+      els.viewerScreen.classList.remove('active');
+      els.startScreen.classList.remove('hidden');
+      window.scrollTo({ left: 0, top: 0, behavior: 'auto' });
+    }
+
+    function showViewerScreen() {
+      els.startScreen.classList.add('hidden');
+      els.viewerScreen.classList.add('active');
+      window.scrollTo({ left: 0, top: 0, behavior: 'auto' });
+    }
 
     function initGasUrl() {
       const saved = localStorage.getItem(DEFAULT_GAS_URL_STORAGE_KEY) || '';
@@ -699,6 +792,10 @@
       state.renderScale = await computeFitScale();
       updateZoomLabel();
 
+      showViewerScreen();
+      await renderAllPages();
+      state.renderScale = await computeFitScale();
+      updateZoomLabel();
       await renderAllPages();
       updateHitCounter();
 
@@ -1793,6 +1890,33 @@
       edgeTouchStartX = null;
       edgeTouchStartY = null;
     }, { passive: true });
+
+
+    els.backToStartBtn.addEventListener('click', () => {
+      showStartScreen();
+    });
+
+    els.startDropzone.addEventListener('click', (e) => {
+      if (e.target !== els.openPdfBtn) {
+        els.pdfFileInput.click();
+      }
+    });
+
+    els.startDropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      els.startDropzone.classList.add('dragover');
+    });
+
+    els.startDropzone.addEventListener('dragleave', () => {
+      els.startDropzone.classList.remove('dragover');
+    });
+
+    els.startDropzone.addEventListener('drop', async (e) => {
+      e.preventDefault();
+      els.startDropzone.classList.remove('dragover');
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file) await loadPdfFromFile(file);
+    });
 
     initGasUrl();
   </script>
