@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, user-scalable=yes" />
-  <title>PDF製造番号・ワード検索＆赤入れビューア（DKC消火器 座標補正版）</title>
+  <title>PDF製造番号・ワード検索＆赤入れビューア（DKC消火器 スクロール・ズーム修正版）</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
   <script src="https://unpkg.com/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js"></script>
@@ -155,12 +155,13 @@
     }
 
     .workspace {
-      width: 100%;
-      padding: 16px 8px 90px;
+      width: max-content;
+      min-width: 100%;
+      padding: 24px 8px 110px;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      gap: 22px;
+      align-items: flex-start;
+      gap: 28px;
     }
 
     .empty-state {
@@ -186,11 +187,12 @@
 
     .page-label {
       position: absolute;
-      top: -20px;
-      left: 0;
+      top: -19px;
+      left: 2px;
       font-size: 11px;
       font-weight: 700;
       color: var(--text-muted);
+      line-height: 1.2;
     }
 
     .page-canvas {
@@ -582,7 +584,7 @@
       const firstPage = await state.pdfDoc.getPage(1);
       const vp = firstPage.getViewport({ scale: 1.0 });
       state.basePageSize = { width: vp.width, height: vp.height };
-      const availableW = Math.max(300, window.innerWidth - 16);
+      const availableW = Math.max(300, window.innerWidth - 18);
       const scaleByWidth = availableW / vp.width;
       return Math.max(0.55, Math.min(2.5, +scaleByWidth.toFixed(3)));
     }
@@ -853,16 +855,9 @@
     function scrollToHitReliably(targetEl) {
       if (!targetEl) return;
       centerTargetInViewport(targetEl, 'smooth');
-
       setTimeout(() => {
-        centerTargetInViewport(targetEl, 'auto');
         positionQuickBarBesideElement(targetEl);
-      }, 240);
-
-      setTimeout(() => {
-        centerTargetInViewport(targetEl, 'auto');
-        positionQuickBarBesideElement(targetEl);
-      }, 520);
+      }, 260);
     }
 
     function rectsOverlap(a, b, pad = 6) {
