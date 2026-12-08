@@ -1,10 +1,9 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, user-scalable=yes" />
-  <title>PDF製造番号・ワード検索＆赤入れビューア（DKC消火器 連携版）</title>
+  <title>PDF製造番号・ワード検索＆赤入れビューア（DKC消火器 中央表示・高精細版）</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
   <script src="https://unpkg.com/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js"></script>
@@ -525,9 +524,9 @@
       nextHitBtn: document.getElementById('nextHitBtn'),
       hitCounter: document.getElementById('hitCounter'),
       zoomOutBtn: document.getElementById('zoomOutBtn'),
+      zoomLabel: document.getElementById('zoomLabel'),
       zoomInBtn: document.getElementById('zoomInBtn'),
       fitWidthBtn: document.getElementById('fitWidthBtn'),
-      zoomLabel: document.getElementById('zoomLabel'),
       restoreDriveBtn: document.getElementById('restoreDriveBtn'),
       saveDriveBtn: document.getElementById('saveDriveBtn'),
       exportJsonBtn: document.getElementById('exportJsonBtn'),
@@ -579,13 +578,13 @@
     }
 
     async function computeFitScale() {
-      if (!state.pdfDoc) return 0.75;
+      if (!state.pdfDoc) return 0.85;
       const firstPage = await state.pdfDoc.getPage(1);
       const vp = firstPage.getViewport({ scale: 1.0 });
       state.basePageSize = { width: vp.width, height: vp.height };
-      const availableW = Math.max(280, window.innerWidth - 20);
+      const availableW = Math.max(300, window.innerWidth - 16);
       const scaleByWidth = availableW / vp.width;
-      return Math.max(0.35, Math.min(2.2, +scaleByWidth.toFixed(3)));
+      return Math.max(0.55, Math.min(2.5, +scaleByWidth.toFixed(3)));
     }
 
     function updateZoomLabel() {
@@ -641,10 +640,16 @@
         pageLabel.className = 'page-label';
         pageLabel.textContent = `P.${p} / ${state.pdfDoc.numPages}`;
 
+        const dpr = Math.max(window.devicePixelRatio || 1, 2.5);
+        const hiResScale = s * dpr;
+        const hiResViewport = page.getViewport({ scale: hiResScale });
+
         const canvas = document.createElement('canvas');
         canvas.className = 'page-canvas';
-        canvas.width = viewport.width;
-        canvas.height = viewport.height;
+        canvas.width = Math.round(hiResViewport.width);
+        canvas.height = Math.round(hiResViewport.height);
+        canvas.style.width = `${Math.round(viewport.width)}px`;
+        canvas.style.height = `${Math.round(viewport.height)}px`;
 
         const overlay = document.createElement('div');
         overlay.className = 'overlay-layer';
@@ -655,8 +660,11 @@
         els.workspace.appendChild(pageCard);
 
         const ctx = canvas.getContext('2d');
-        await page.render({ canvasContext: ctx, viewport }).promise;
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        await page.render({ canvasContext: ctx, viewport: hiResViewport }).promise;
 
+        // 基準座標（scale=1.0）でテキスト位置を保持
         const textContent = await page.getTextContent();
         const textItems = textContent.items
           .filter(item => item.str && item.str.trim() !== '')
@@ -794,23 +802,45 @@
       }
     }
 
+    function centerTargetInViewport(targetEl, behavior = 'smooth') {
+      if (!targetEl) return;
+      const toolbarEl = document.querySelector('.toolbar');
+      const toolbarHeight = toolbarEl ? toolbarEl.getBoundingClientRect().height : 120;
+      const visibleTop = toolbarHeight;
+      const visibleBottom = window.innerHeight;
+      const visibleCenterY = visibleTop + (visibleBottom - visibleTop) * 0.5;
+      const visibleCenterX = window.innerWidth * 0.5;
+
+      const rect = targetEl.getBoundingClientRect();
+      const targetCenterY = rect.top + rect.height * 0.5;
+      const targetCenterX = rect.left + rect.width * 0.5;
+
+      const deltaY = targetCenterY - visibleCenterY;
+      const deltaX = targetCenterX - visibleCenterX;
+
+      const maxScrollX = Math.max(0, document.documentElement.scrollWidth - window.innerWidth);
+      const nextLeft = Math.max(0, Math.min(maxScrollX, window.scrollX + deltaX));
+
+      window.scrollTo({
+        left: nextLeft,
+        top: Math.max(0, window.scrollY + deltaY),
+        behavior
+      });
+    }
+
     function scrollToHitReliably(targetEl) {
       if (!targetEl) return;
-      targetEl.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+      centerTargetInViewport(targetEl, 'smooth');
 
       setTimeout(() => {
-        const rect = targetEl.getBoundingClientRect();
-        const desiredTop = window.innerHeight * 0.45;
-        const deltaY = rect.top - desiredTop;
-        if (Math.abs(deltaY) > 24) {
-          window.scrollBy({ top: deltaY, behavior: 'smooth' });
-        }
+        centerTargetInViewport(targetEl, 'auto');
         positionQuickBarBesideElement(targetEl);
-      }, 180);
+      }, 240);
 
       setTimeout(() => {
+        centerTargetInViewport(targetEl, 'auto');
         positionQuickBarBesideElement(targetEl);
-      }, 480);
+      }, 520);
     }
 
     function positionQuickBarBesideElement(targetEl) {
@@ -1135,7 +1165,7 @@
 
         if (anno.replaceText && anno.replaceText.trim() !== '') {
           const textVal = anno.replaceText.trim();
-          const hasNonAscii = /[^\x20-\x7E]/.test(textVal);
+          const hasNonAscii = /[^ -~]/.test(textVal);
           const textX = baseLeft + baseW + 6;
           const textY = baseBottom + 1;
 
@@ -1387,7 +1417,7 @@
     els.zoomOutBtn.addEventListener('click', async () => {
       if (!state.pdfDoc) return;
       state.isFitToScreen = false;
-      state.renderScale = Math.max(0.35, +(state.renderScale - 0.15).toFixed(3));
+      state.renderScale = Math.max(0.45, +(state.renderScale - 0.25).toFixed(3));
       updateZoomLabel();
       await renderAllPages();
     });
@@ -1395,7 +1425,7 @@
     els.zoomInBtn.addEventListener('click', async () => {
       if (!state.pdfDoc) return;
       state.isFitToScreen = false;
-      state.renderScale = Math.min(2.5, +(state.renderScale + 0.15).toFixed(3));
+      state.renderScale = Math.min(3.5, +(state.renderScale + 0.25).toFixed(3));
       updateZoomLabel();
       await renderAllPages();
     });
