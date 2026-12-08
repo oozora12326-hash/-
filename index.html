@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="DKC赤入れ" />
-  <title>PDF製造番号・ワード検索＆赤入れビューア（DKC消火器 ページ切替・アプリ操作版）</title>
+  <title>PDF製造番号・ワード検索＆赤入れビューア（DKC消火器 スクロール・ページ切替バグ修正版）</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
   <script src="https://unpkg.com/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js"></script>
@@ -116,20 +116,10 @@
       justify-content: center;
       gap: 4px;
       white-space: nowrap;
-      transition: transform 0.08s ease, background-color 0.12s ease;
-      user-select: none;
-      -webkit-user-select: none;
     }
 
     .btn:hover { background: #f8fafc; }
-    .btn:active { transform: scale(0.96); }
-
-    .btn.is-active-mode {
-      background: #eff6ff;
-      border-color: var(--primary);
-      color: var(--primary);
-      font-weight: 800;
-    }
+    .btn:active { transform: translateY(1px); }
 
     .btn-primary {
       background: var(--primary);
@@ -169,65 +159,15 @@
       border-color: #fecaca;
     }
 
-    .page-nav-bar {
-      position: fixed;
-      bottom: calc(12px + env(safe-area-inset-bottom));
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 150;
-      display: none;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 12px;
-      background: rgba(15, 23, 42, 0.9);
-      color: #ffffff;
-      border-radius: 999px;
-      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-    }
-
-    .page-nav-bar.visible {
-      display: flex;
-    }
-
-    .page-nav-bar .nav-btn {
-      height: 32px;
-      min-width: 36px;
-      padding: 0 10px;
-      border: none;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.16);
-      color: #ffffff;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .page-nav-bar .nav-btn:active {
-      background: rgba(255, 255, 255, 0.3);
-      transform: scale(0.95);
-    }
-
-    .page-nav-bar .nav-info {
-      font-size: 13px;
-      font-weight: 700;
-      padding: 0 4px;
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-    }
-
     .workspace {
-      width: max-content;
-      min-width: 100%;
-      padding: 24px 8px 110px;
+      width: 100%;
+      max-width: 100vw;
+      padding: 24px 8px 120px;
       display: flex;
       flex-direction: column;
-      align-items: flex-start;
+      align-items: center;
       gap: 28px;
+      overflow-x: auto;
     }
 
     .empty-state {
@@ -471,8 +411,74 @@
       background: #fffbeb;
     }
 
+
+    .btn {
+      transition: transform 0.08s ease, background-color 0.12s ease;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .btn:active {
+      transform: scale(0.96);
+    }
+    .btn.is-active-mode {
+      background: #eff6ff;
+      border-color: var(--primary);
+      color: var(--primary);
+      font-weight: 800;
+    }
+    .page-nav-bar {
+      position: fixed;
+      bottom: calc(12px + env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 150;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      max-width: calc(100vw - 24px);
+      padding: 6px 12px;
+      background: rgba(15, 23, 42, 0.92);
+      color: #ffffff;
+      border-radius: 999px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .page-nav-bar.visible {
+      display: flex;
+    }
+    .page-nav-bar .nav-btn {
+      height: 34px;
+      min-width: 44px;
+      padding: 0 12px;
+      border: none;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .page-nav-bar .nav-btn:active {
+      background: rgba(255, 255, 255, 0.3);
+      transform: scale(0.95);
+    }
+    .page-nav-bar .nav-info {
+      font-size: 13px;
+      font-weight: 700;
+      padding: 0 4px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
     @media print {
-      .toolbar, .quick-bar, .page-nav-bar, .page-label, .empty-state {
+      .toolbar, .quick-bar, .page-label, .empty-state {
         display: none !important;
       }
       body, .workspace {
@@ -577,16 +583,16 @@
       pdfBytes: null,
       pdfDoc: null,
       pdfFileName: '',
-      basePageSize: null,
+      basePageSize: null, // { width, height } at scale 1.0
       renderScale: 0.75,
       isFitToScreen: true,
       pageByPageMode: true,
       currentPageIndex: 0,
-      pages: [],
-      hits: [],
+      pages: [], // { pageIndex, baseViewport, textItems, pageEl, canvasEl, overlayEl }
+      hits: [],  // { id, pageIndex, text, left, top, width, height, el }
       activeHitIndex: -1,
-      selectedTarget: null,
-      annotations: {},
+      selectedTarget: null, // { key, pageIndex, text, left, top, width, height }
+      annotations: {}, // key -> { key, pageIndex, checked, replaceText, left, top, width, height, text, updatedAt }
       gasUrl: '',
       autoSaveTimer: null,
       isSyncing: false
@@ -601,7 +607,6 @@
       nextHitBtn: document.getElementById('nextHitBtn'),
       hitCounter: document.getElementById('hitCounter'),
       zoomOutBtn: document.getElementById('zoomOutBtn'),
-      zoomLabel: document.getElementById('zoomLabel'),
       zoomInBtn: document.getElementById('zoomInBtn'),
       fitWidthBtn: document.getElementById('fitWidthBtn'),
       viewModeBtn: document.getElementById('viewModeBtn'),
@@ -609,6 +614,7 @@
       prevPageBtn: document.getElementById('prevPageBtn'),
       nextPageBtn: document.getElementById('nextPageBtn'),
       pageNavInfo: document.getElementById('pageNavInfo'),
+      zoomLabel: document.getElementById('zoomLabel'),
       restoreDriveBtn: document.getElementById('restoreDriveBtn'),
       saveDriveBtn: document.getElementById('saveDriveBtn'),
       exportJsonBtn: document.getElementById('exportJsonBtn'),
@@ -757,6 +763,7 @@
             const pdfY = tr[5];
             const fontH = Math.hypot(tr[2], tr[3]) || item.height || 10;
             const fontW = (item.width && item.width > 0) ? item.width : Math.max(fontH * item.str.length * 0.55, 10);
+            // PDF座標系の矩形 [x1, y1, x2, y2]（ベースライン付近から上方向に fontH）
             const rectVp = baseViewport.convertToViewportRectangle([
               pdfX,
               pdfY - fontH * 0.18,
@@ -806,6 +813,7 @@
       }
     }
 
+
     function applyPageVisibility() {
       const total = state.pages.length;
       if (total === 0) {
@@ -814,17 +822,24 @@
       }
 
       if (state.pageByPageMode) {
-        state.currentPageIndex = Math.max(0, Math.min(total - 1, state.currentPageIndex));
+        state.currentPageIndex = Math.max(0, Math.min(total - 1, Number(state.currentPageIndex) || 0));
         state.pages.forEach((p, idx) => {
-          p.pageEl.style.display = (idx === state.currentPageIndex) ? 'block' : 'none';
+          const isCurrent = (idx === state.currentPageIndex);
+          p.pageEl.style.display = isCurrent ? 'block' : 'none';
+          p.pageEl.style.visibility = isCurrent ? 'visible' : 'hidden';
         });
         els.pageNavBar.classList.add('visible');
         els.pageNavInfo.textContent = `P.${state.currentPageIndex + 1} / ${total}`;
+        els.prevPageBtn.disabled = (state.currentPageIndex <= 0);
+        els.nextPageBtn.disabled = (state.currentPageIndex >= total - 1);
+        els.prevPageBtn.style.opacity = els.prevPageBtn.disabled ? '0.4' : '1';
+        els.nextPageBtn.style.opacity = els.nextPageBtn.disabled ? '0.4' : '1';
         els.viewModeBtn.textContent = 'ページごと';
         els.viewModeBtn.classList.add('is-active-mode');
       } else {
         state.pages.forEach(p => {
           p.pageEl.style.display = 'block';
+          p.pageEl.style.visibility = 'visible';
         });
         els.pageNavBar.classList.remove('visible');
         els.viewModeBtn.textContent = '全ページ';
@@ -833,12 +848,15 @@
     }
 
     function goToPage(index, scrollTop = true) {
-      if (!state.pages || state.pages.length === 0) return;
-      const clamped = Math.max(0, Math.min(state.pages.length - 1, index));
+      const total = state.pages ? state.pages.length : 0;
+      if (total === 0) return;
+      const clamped = Math.max(0, Math.min(total - 1, Number(index) || 0));
       state.currentPageIndex = clamped;
       applyPageVisibility();
       if (scrollTop) {
-        window.scrollTo({ left: 0, top: 0, behavior: 'auto' });
+        requestAnimationFrame(() => {
+          window.scrollTo({ left: 0, top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
+        });
       }
       if (state.activeHitIndex >= 0 && state.hits[state.activeHitIndex]) {
         positionQuickBarBesideElement(state.hits[state.activeHitIndex].el);
@@ -1011,30 +1029,36 @@
       const maxTop = Math.max(minTop, window.innerHeight - barRect.height - 14);
       const centerY = rect.top + rect.height / 2;
 
+      // 候補配置を優先順位順に評価し、ヒット枠（rect）と重ならない位置を選ぶ
       const candidates = [];
 
+      // 1. 同じ行の右側（画面内に収まる場合）
       const rightX = rect.right + margin;
       const sameLineY = Math.max(minTop, Math.min(maxTop, centerY - barRect.height / 2));
       if (rightX + barRect.width <= window.innerWidth - 8) {
         candidates.push({ left: rightX, top: sameLineY });
       }
 
+      // 2. 同じ行の左側（画面内に収まる場合）
       const leftX = rect.left - barRect.width - margin;
       if (leftX >= 8) {
         candidates.push({ left: leftX, top: sameLineY });
       }
 
+      // 3. ヒット行の真下（縦方向にずらして行と被らないようにする）
       const horizCenterX = Math.max(8, Math.min(window.innerWidth - barRect.width - 8, rect.left + rect.width / 2 - barRect.width / 2));
       const belowY = rect.bottom + Math.max(12, rect.height * 0.9);
       if (belowY <= maxTop) {
         candidates.push({ left: horizCenterX, top: belowY });
       }
 
+      // 4. ヒット行の真上（ツールバー下端より下に来る場合）
       const aboveY = rect.top - barRect.height - Math.max(12, rect.height * 0.9);
       if (aboveY >= minTop) {
         candidates.push({ left: horizCenterX, top: aboveY });
       }
 
+      // 5. フォールバック：画面下部（ツールバー下端より下）に配置
       candidates.push({
         left: horizCenterX,
         top: Math.max(minTop, Math.min(maxTop, rect.bottom + margin))
@@ -1101,6 +1125,7 @@
       scheduleAutoSaveToDrive();
     }
 
+    // 現在のrenderScaleに合わせて赤丸囲み・変更後赤文字をスケーリング描画
     function renderAnnotationsOnOverlay() {
       state.pages.forEach(p => {
         p.overlayEl.querySelectorAll('.anno-mark, .anno-circle').forEach(el => el.remove());
@@ -1123,6 +1148,7 @@
         const padY = Math.max(2, Math.round(3 * s));
 
         if (anno.checked) {
+          // セル内の文字を赤丸で囲む（対象文字に被らないよう枠線のみ・半透明背景なし）
           const circleEl = document.createElement('div');
           circleEl.className = 'anno-circle';
           circleEl.style.left = `${Math.round(leftPx - padX)}px`;
@@ -1143,6 +1169,7 @@
           const textEl = document.createElement('div');
           textEl.className = 'anno-mark anno-text';
           textEl.textContent = anno.replaceText;
+          // 赤丸や元文字と重ならないよう右外側（または赤丸の外側）に配置
           const circleRight = anno.checked ? (leftPx + widthPx + padX) : (leftPx + widthPx);
           const offsetX = circleRight + Math.max(8, Math.round(10 * s));
           const fontPx = Math.max(10, Math.min(24, Math.round((anno.height || 12) * s * 0.92)));
@@ -1243,6 +1270,7 @@
       }
     }
 
+    // ドライブ保存ボタン（手動保存・自動保存共通）
     async function saveToDrive(pdfBase64 = null, pdfFileName = null) {
       const endpoint = (els.gasUrlInput.value || state.gasUrl || '').trim();
       if (!endpoint) {
@@ -1345,6 +1373,7 @@
         const baseBottom = pdfHeight - (baseTop + baseH);
 
         if (anno.checked) {
+          // セル内の文字を赤丸（楕円枠）で囲む
           const padX = 4;
           const padY = 2.5;
           pdfPage.drawEllipse({
@@ -1632,53 +1661,6 @@
       await renderAllPages();
     });
 
-    els.viewModeBtn.addEventListener('click', () => {
-      state.pageByPageMode = !state.pageByPageMode;
-      applyPageVisibility();
-      if (state.pageByPageMode) {
-        window.scrollTo({ left: 0, top: 0, behavior: 'auto' });
-      }
-    });
-
-    els.prevPageBtn.addEventListener('click', () => {
-      goToPage(state.currentPageIndex - 1, true);
-    });
-
-    els.nextPageBtn.addEventListener('click', () => {
-      goToPage(state.currentPageIndex + 1, true);
-    });
-
-    // 画面左端（28px以内）からの右スワイプで前ページへ戻るアプリ風ジェスチャー
-    let edgeTouchStartX = null;
-    let edgeTouchStartY = null;
-    document.addEventListener('touchstart', (e) => {
-      if (!state.pageByPageMode || state.pages.length <= 1) return;
-      if (e.touches && e.touches.length === 1) {
-        const t = e.touches[0];
-        if (t.clientX <= 28) {
-          edgeTouchStartX = t.clientX;
-          edgeTouchStartY = t.clientY;
-        } else {
-          edgeTouchStartX = null;
-          edgeTouchStartY = null;
-        }
-      }
-    }, { passive: true });
-
-    document.addEventListener('touchend', (e) => {
-      if (edgeTouchStartX === null || edgeTouchStartY === null) return;
-      const ch = e.changedTouches && e.changedTouches[0];
-      if (ch) {
-        const dx = ch.clientX - edgeTouchStartX;
-        const dy = Math.abs(ch.clientY - edgeTouchStartY);
-        if (dx > 75 && dy < 60 && state.currentPageIndex > 0) {
-          goToPage(state.currentPageIndex - 1, true);
-        }
-      }
-      edgeTouchStartX = null;
-      edgeTouchStartY = null;
-    }, { passive: true });
-
     els.toggleCheckBtn.addEventListener('click', () => {
       upsertSelectedAnnotation(anno => {
         anno.checked = !anno.checked;
@@ -1763,6 +1745,54 @@
         hideQuickBar();
       }
     });
+
+
+    els.viewModeBtn.addEventListener('click', () => {
+      state.pageByPageMode = !state.pageByPageMode;
+      applyPageVisibility();
+      if (state.pageByPageMode) {
+        window.scrollTo({ left: 0, top: 0, behavior: 'auto' });
+      }
+    });
+
+    els.prevPageBtn.addEventListener('click', () => {
+      goToPage(state.currentPageIndex - 1, true);
+    });
+
+    els.nextPageBtn.addEventListener('click', () => {
+      goToPage(state.currentPageIndex + 1, true);
+    });
+
+    // 画面左端（28px以内）からの右スワイプで前ページへ戻るアプリ風ジェスチャー
+    let edgeTouchStartX = null;
+    let edgeTouchStartY = null;
+    document.addEventListener('touchstart', (e) => {
+      if (!state.pageByPageMode || state.pages.length <= 1) return;
+      if (e.touches && e.touches.length === 1) {
+        const t = e.touches[0];
+        if (t.clientX <= 28) {
+          edgeTouchStartX = t.clientX;
+          edgeTouchStartY = t.clientY;
+        } else {
+          edgeTouchStartX = null;
+          edgeTouchStartY = null;
+        }
+      }
+    }, { passive: true });
+
+    document.addEventListener('touchend', (e) => {
+      if (edgeTouchStartX === null || edgeTouchStartY === null) return;
+      const ch = e.changedTouches && e.changedTouches[0];
+      if (ch) {
+        const dx = ch.clientX - edgeTouchStartX;
+        const dy = Math.abs(ch.clientY - edgeTouchStartY);
+        if (dx > 75 && dy < 60 && state.currentPageIndex > 0) {
+          goToPage(state.currentPageIndex - 1, true);
+        }
+      }
+      edgeTouchStartX = null;
+      edgeTouchStartY = null;
+    }, { passive: true });
 
     initGasUrl();
   </script>
