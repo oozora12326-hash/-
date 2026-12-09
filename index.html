@@ -476,7 +476,6 @@
       const unscaledViewport = page.getViewport({ scale: 1 });
       const baseScale = Math.min(availWidth / unscaledViewport.width, availHeight / unscaledViewport.height);
 
-      // 高画質化: 最低でも 2.5倍相当のピクセル密度を確保し、拡大時はさらに引き上げる
       const qualityBoost = Math.max(2.5, (window.devicePixelRatio || 1) * 1.5) * Math.min(zoomScale, 3.0);
       currentViewport = page.getViewport({ scale: baseScale });
       const renderViewport = page.getViewport({ scale: baseScale * qualityBoost });
@@ -523,12 +522,12 @@
         if (ann) {
           if (ann.type === 'circle') {
             overlayCtx.strokeStyle = '#dc2626';
-            overlayCtx.lineWidth = 2.5;
+            overlayCtx.lineWidth = 1.3;
             overlayCtx.beginPath();
             const cx = rect.left + rect.width / 2;
             const cy = rect.top + rect.height / 2;
-            const rx = Math.max(rect.width / 2 + 6, 12);
-            const ry = Math.max(rect.height / 2 + 5, 12);
+            const rx = Math.max(rect.width / 2 + 3, 6);
+            const ry = Math.max(rect.height * 0.52, 5.5);
             overlayCtx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
             overlayCtx.stroke();
           } else if (ann.type === 'replace') {
@@ -609,7 +608,6 @@
       isDragging = false;
       const dx = e.clientX - startX;
 
-      // 100%表示で横スワイプした場合はページ移動
       if (zoomScale === 1.0 && Math.abs(dx) > 65) {
         if (dx < 0 && currentPage < totalPages) {
           closeModal();
@@ -624,7 +622,6 @@
         }
       }
 
-      // ドラッグせずにタップした場合は文字判定
       if (!dragMoved && e.target === overlayCanvas) {
         handleCanvasTap(e.clientX, e.clientY);
       }
@@ -659,7 +656,6 @@
       await focusHit(currentHitIndex);
     }
 
-    // 検索ヒット箇所を一括赤丸
     document.getElementById('auto-circle-btn').addEventListener('click', async () => {
       if (searchHits.length === 0) return;
       for (const id of searchHits) {
@@ -692,7 +688,6 @@
 
     function handleCanvasTap(clientX, clientY) {
       const rect = overlayCanvas.getBoundingClientRect();
-      // ズーム倍率を考慮してCSS座標系へ変換
       const tapX = (clientX - rect.left) / zoomScale;
       const tapY = (clientY - rect.top) / zoomScale;
 
@@ -831,11 +826,11 @@
           if (ann.type === 'circle') {
             page.drawEllipse({
               x: item.x + item.width / 2,
-              y: item.y + item.height / 3,
-              xScale: Math.max(item.width / 2 + 5, 10),
-              yScale: Math.max(item.height / 2 + 4, 10),
+              y: item.y + item.height * 0.35,
+              xScale: Math.max(item.width / 2 + 2.5, 6),
+              yScale: Math.max(item.height * 0.52, 4.5),
               borderColor: rgb(0.86, 0.15, 0.15),
-              borderWidth: 1.8
+              borderWidth: 1.0
             });
           } else if (ann.type === 'replace') {
             page.drawRectangle({
