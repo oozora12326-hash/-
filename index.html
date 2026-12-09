@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="DKC赤入れ" />
-  <title>PDF製造番号・ワード検索＆赤入れビューア（DKC消火器 赤丸位置ズレ修正版）</title>
+  <title>PDF製造番号・ワード検索＆赤入れビューア（スマホ・タブレット最適化版）</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
   <script src="https://unpkg.com/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js"></script>
@@ -716,7 +716,7 @@
 
     let lastSummaryRows = [];
 
-    
+
     function showStartScreen() {
       hideQuickBar();
       els.viewerScreen.classList.remove('active');
@@ -839,6 +839,8 @@
 
         const overlay = document.createElement('div');
         overlay.className = 'overlay-layer';
+        overlay.style.width = `${Math.round(viewport.width)}px`;
+        overlay.style.height = `${Math.round(viewport.height)}px`;
 
         pageCard.appendChild(pageLabel);
         pageCard.appendChild(canvas);
@@ -1123,7 +1125,11 @@
       const margin = 12;
       const toolbarHeight = document.querySelector('.toolbar')?.getBoundingClientRect().height || 120;
       const minTop = toolbarHeight + 10;
-      const maxTop = Math.max(minTop, window.innerHeight - barRect.height - 14);
+      const navBarEl = document.getElementById('pageNavBar');
+      const navHeight = (navBarEl && navBarEl.classList.contains('visible'))
+        ? (navBarEl.getBoundingClientRect().height + 18)
+        : 14;
+      const maxTop = Math.max(minTop, window.innerHeight - barRect.height - navHeight);
       const centerY = rect.top + rect.height / 2;
 
       // 候補配置を優先順位順に評価し、ヒット枠（rect）と重ならない位置を選ぶ
@@ -1859,7 +1865,7 @@
       updateDriveStatus(state.gasUrl ? 'GAS URL保存済' : '未連携');
     });
 
-    window.addEventListener('resize', async () => {
+    async function handleViewportChange() {
       if (state.pdfDoc && state.isFitToScreen) {
         state.renderScale = await computeFitScale();
         updateZoomLabel();
@@ -1867,7 +1873,19 @@
       } else if (state.activeHitIndex >= 0 && state.hits[state.activeHitIndex]) {
         positionQuickBarBesideElement(state.hits[state.activeHitIndex].el);
       }
+    }
+
+    window.addEventListener('resize', handleViewportChange);
+    window.addEventListener('orientationchange', () => {
+      setTimeout(handleViewportChange, 180);
     });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', () => {
+        if (state.activeHitIndex >= 0 && state.hits[state.activeHitIndex]) {
+          positionQuickBarBesideElement(state.hits[state.activeHitIndex].el);
+        }
+      });
+    }
 
     window.addEventListener('scroll', () => {
       if (state.activeHitIndex >= 0 && state.hits[state.activeHitIndex]) {
