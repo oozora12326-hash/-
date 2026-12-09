@@ -24,7 +24,6 @@
       color: #f8fafc;
     }
 
-    /* 初期画面（大きく見やすく調整） */
     #upload-screen {
       display: flex;
       flex-direction: column;
@@ -140,7 +139,6 @@
     }
     #file-input { display: none; }
 
-    /* 作業画面 */
     #workspace {
       display: none;
       flex-direction: column;
@@ -148,10 +146,11 @@
       width: 100%;
     }
 
+    /* 上部ツールバー（中央寄せ・コンパクト幅） */
     .top-bar {
       display: flex;
       justify-content: center;
-      padding: 8px 14px;
+      padding: 8px 12px;
       background: #0f172a;
       border-bottom: 1px solid #334155;
       flex-shrink: 0;
@@ -163,7 +162,7 @@
       justify-content: center;
       gap: 6px;
       width: 100%;
-      max-width: 560px;
+      max-width: 400px;
       margin: 0 auto;
     }
     .search-box {
@@ -180,8 +179,8 @@
       background: transparent;
       border: none;
       color: #fff;
-      padding: 8px 10px;
-      font-size: 15px;
+      padding: 7px 9px;
+      font-size: 14px;
       outline: none;
       min-width: 0;
     }
@@ -189,8 +188,8 @@
       background: #2563eb;
       color: #fff;
       border: none;
-      padding: 0 11px;
-      font-size: 15px;
+      padding: 0 10px;
+      font-size: 14px;
       font-weight: bold;
       cursor: pointer;
     }
@@ -199,9 +198,9 @@
       color: #fff;
       border: none;
       border-radius: 8px;
-      padding: 0 9px;
-      height: 36px;
-      font-size: 12px;
+      padding: 0 8px;
+      height: 34px;
+      font-size: 11px;
       font-weight: bold;
       white-space: nowrap;
       cursor: pointer;
@@ -209,8 +208,8 @@
     .hit-nav {
       display: flex;
       align-items: center;
-      gap: 3px;
-      font-size: 12px;
+      gap: 2px;
+      font-size: 11px;
       white-space: nowrap;
     }
     .hit-nav button {
@@ -218,8 +217,8 @@
       color: #fff;
       border: none;
       border-radius: 6px;
-      padding: 6px 7px;
-      font-size: 12px;
+      padding: 5px 6px;
+      font-size: 11px;
     }
 
     .viewer-area {
@@ -275,10 +274,11 @@
       height: 26px;
     }
 
+    /* 下部ツールバー（中央寄せ・コンパクト幅） */
     .bottom-bar {
       display: flex;
       justify-content: center;
-      padding: 8px 14px;
+      padding: 8px 12px;
       background: #0f172a;
       border-top: 1px solid #334155;
       flex-shrink: 0;
@@ -288,24 +288,24 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      gap: 5px;
       width: 100%;
-      max-width: 560px;
+      max-width: 400px;
       margin: 0 auto;
       flex-wrap: nowrap;
     }
     .page-controls {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 3px;
     }
     .btn {
       background: #334155;
       color: #fff;
       border: none;
       border-radius: 8px;
-      padding: 9px 11px;
-      font-size: 13px;
+      padding: 8px 8px;
+      font-size: 11px;
       font-weight: bold;
       cursor: pointer;
       white-space: nowrap;
@@ -313,11 +313,12 @@
     .btn:disabled { opacity: 0.4; }
     .btn-count {
       background: #0284c7;
-      padding: 9px 11px;
+    }
+    .btn-gh {
+      background: #7c3aed;
     }
     .btn-save {
       background: #16a34a;
-      padding: 9px 13px;
     }
 
     #action-modal {
@@ -404,7 +405,7 @@
       padding: 9px 16px;
     }
 
-    #count-modal {
+    #count-modal, #gh-modal {
       display: none;
       position: fixed;
       inset: 0;
@@ -420,7 +421,7 @@
       border-radius: 16px;
       width: 100%;
       max-width: 480px;
-      max-height: 82vh;
+      max-height: 85vh;
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -469,6 +470,25 @@
       padding: 12px 16px;
       border-top: 1px solid #334155;
       background: #0f172a;
+    }
+    .field-group {
+      margin-bottom: 12px;
+      text-align: left;
+    }
+    .field-group label {
+      display: block;
+      font-size: 12px;
+      color: #cbd5e1;
+      margin-bottom: 4px;
+    }
+    .field-group input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #1e293b;
+      color: #fff;
+      font-size: 15px;
     }
   </style>
 </head>
@@ -528,11 +548,12 @@
     <div class="bottom-bar">
       <div class="bottom-bar-inner">
         <div class="page-controls">
-          <button class="btn" id="prev-page">◀ 前</button>
-          <span id="page-indicator" style="font-size: 13px; min-width: 52px; text-align: center;">1 / 1</span>
-          <button class="btn" id="next-page">次 ▶</button>
+          <button class="btn" id="prev-page">◀</button>
+          <span id="page-indicator" style="font-size: 11px; min-width: 38px; text-align: center;">1/1</span>
+          <button class="btn" id="next-page">▶</button>
         </div>
-        <button class="btn btn-count" id="count-btn">📊 本数出力</button>
+        <button class="btn btn-count" id="count-btn">📊 本数</button>
+        <button class="btn btn-gh" id="gh-push-btn">📤 GitHub</button>
         <button class="btn btn-save" id="save-btn">💾 保存</button>
       </div>
     </div>
@@ -567,6 +588,40 @@
       <div class="count-footer">
         <button class="btn" style="flex: 1; background: #2563eb;" id="copy-count-btn">📋 結果をコピー</button>
         <button class="btn" id="close-count-btn-2">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="gh-modal">
+    <div class="count-card">
+      <div class="count-header">
+        <span>📤 GitHubリポジトリのPDFを更新</span>
+        <button class="btn-close-x" id="close-gh-btn">✕</button>
+      </div>
+      <div class="count-body">
+        <div class="field-group">
+          <label for="gh-owner">GitHub ユーザー名 / Owner</label>
+          <input type="text" id="gh-owner" placeholder="例: oozora12326-hash" />
+        </div>
+        <div class="field-group">
+          <label for="gh-repo">リポジトリ名 / Repo</label>
+          <input type="text" id="gh-repo" placeholder="例: syoukaki" />
+        </div>
+        <div class="field-group">
+          <label for="gh-path">保存先パス（リポジトリ内）</label>
+          <input type="text" id="gh-path" placeholder="例: 消火器具エコセンター.pdf" />
+        </div>
+        <div class="field-group">
+          <label for="gh-token">Fine-grained Token（Contents: Read and write）</label>
+          <input type="password" id="gh-token" placeholder="github_pat_..." autocomplete="off" />
+        </div>
+        <p style="font-size:11px; color:#94a3b8; margin:0;">
+          ※トークンはこのタブを閉じるまで（sessionStorage）のみ保持され、コード内には保存されません。
+        </p>
+      </div>
+      <div class="count-footer">
+        <button class="btn" style="flex: 1; background: #7c3aed;" id="exec-gh-push-btn">🚀 リポジトリに書き込む</button>
+        <button class="btn" id="close-gh-btn-2">キャンセル</button>
       </div>
     </div>
   </div>
@@ -609,6 +664,7 @@
 
     let originalPdfBytes = null;
     let originalFileName = 'checked.pdf';
+    let loadedRepoPath = '';
     let pdfDoc = null;
     let currentPage = 1;
     let totalPages = 0;
@@ -660,20 +716,23 @@
     }
 
     async function loadFromRepoOrPicker(folderLabel, fname) {
-      const rootPath = `./${encodeURIComponent(fname)}`;
-      const subPath = `./pdfs/${encodeURIComponent(folderLabel)}/${encodeURIComponent(fname)}`;
+      const rootPath = `${fname}`;
+      const subPath = `pdfs/${folderLabel}/${fname}`;
 
-      for (const path of [rootPath, subPath]) {
+      for (const relPath of [rootPath, subPath]) {
         try {
-          const res = await fetch(path);
+          const encoded = relPath.split('/').map(encodeURIComponent).join('/');
+          const res = await fetch(`./${encoded}`);
           if (res.ok) {
             const buf = await res.arrayBuffer();
+            loadedRepoPath = relPath;
             await initializePdfFromBuffer(buf, fname);
             return;
           }
         } catch (_) {}
       }
 
+      loadedRepoPath = fname;
       originalFileName = fname.replace(/\.pdf$/i, '') + '_済.pdf';
       fileInput.click();
     }
@@ -681,6 +740,7 @@
     fileInput.addEventListener('change', async (e) => {
       const file = e.target.files[0];
       if (!file) return;
+      if (!loadedRepoPath) loadedRepoPath = file.name;
       originalFileName = file.name.replace(/\.pdf$/i, '') + '_済.pdf';
       const arrayBuffer = await file.arrayBuffer();
       await initializePdfFromBuffer(arrayBuffer, originalFileName);
@@ -738,6 +798,157 @@
         }
       }
     }
+
+    async function buildModifiedPdfBytes() {
+      const { PDFDocument, rgb } = PDFLib;
+      const pdfLibDoc = await PDFDocument.load(originalPdfBytes);
+      pdfLibDoc.registerFontkit(fontkit);
+
+      let customFont = null;
+      const hasNonAscii = Array.from(annotations.values()).some(
+        a => a.type === 'replace' && /[^\x00-\x7F]/.test(a.newText)
+      );
+      if (hasNonAscii) {
+        const fontBytes = await fetch(
+          'https://cdn.jsdelivr.net/gh/googlefonts/noto-cjk@main/Sans/OTF/Japanese/NotoSansCJKjp-Regular.otf'
+        ).then(res => res.arrayBuffer());
+        customFont = await pdfLibDoc.embedFont(fontBytes);
+      } else {
+        customFont = await pdfLibDoc.embedFont(PDFLib.StandardFonts.HelveticaBold);
+      }
+
+      const pages = pdfLibDoc.getPages();
+
+      for (const [itemId, ann] of annotations.entries()) {
+        const item = allTextItems.find(it => it.id === itemId);
+        if (!item) continue;
+        const page = pages[item.pageNum - 1];
+
+        if (ann.type === 'circle') {
+          page.drawEllipse({
+            x: item.x + item.width / 2,
+            y: item.y + item.height * 0.35,
+            xScale: Math.max(item.width / 2 + 2.5, 6),
+            yScale: Math.max(item.height * 0.52, 4.5),
+            borderColor: rgb(0.86, 0.15, 0.15),
+            borderWidth: 1.0
+          });
+        } else if (ann.type === 'replace') {
+          page.drawRectangle({
+            x: item.x - 1,
+            y: item.y - 2,
+            width: item.width + 8,
+            height: item.height + 3,
+            color: rgb(1, 1, 1)
+          });
+          page.drawText(ann.newText, {
+            x: item.x,
+            y: item.y,
+            size: item.fontSize || 11,
+            font: customFont,
+            color: rgb(0.86, 0.15, 0.15)
+          });
+        }
+      }
+
+      return await pdfLibDoc.save();
+    }
+
+    function uint8ToBase64(u8) {
+      let binary = '';
+      const chunk = 0x8000;
+      for (let i = 0; i < u8.length; i += chunk) {
+        binary += String.fromCharCode.apply(null, u8.subarray(i, i + chunk));
+      }
+      return btoa(binary);
+    }
+
+    document.getElementById('gh-push-btn').addEventListener('click', () => {
+      const pathParts = location.pathname.split('/').filter(Boolean);
+      const guessedOwner = sessionStorage.getItem('gh_owner') || (location.hostname.endsWith('.github.io') ? location.hostname.replace('.github.io', '') : '');
+      const guessedRepo = sessionStorage.getItem('gh_repo') || (pathParts.length > 0 ? pathParts[0] : '');
+      const savedToken = sessionStorage.getItem('gh_token') || '';
+
+      document.getElementById('gh-owner').value = guessedOwner;
+      document.getElementById('gh-repo').value = guessedRepo;
+      document.getElementById('gh-path').value = loadedRepoPath || originalFileName.replace(/_済\.pdf$/i, '.pdf');
+      document.getElementById('gh-token').value = savedToken;
+
+      document.getElementById('gh-modal').style.display = 'flex';
+    });
+
+    document.getElementById('close-gh-btn').addEventListener('click', () => {
+      document.getElementById('gh-modal').style.display = 'none';
+    });
+    document.getElementById('close-gh-btn-2').addEventListener('click', () => {
+      document.getElementById('gh-modal').style.display = 'none';
+    });
+
+    document.getElementById('exec-gh-push-btn').addEventListener('click', async () => {
+      const owner = document.getElementById('gh-owner').value.trim();
+      const repo = document.getElementById('gh-repo').value.trim();
+      const filePath = document.getElementById('gh-path').value.trim().replace(/^\/+/, '');
+      const token = document.getElementById('gh-token').value.trim();
+
+      if (!owner || !repo || !filePath || !token) {
+        alert('Owner、Repo、保存先パス、Tokenをすべて入力してください。');
+        return;
+      }
+
+      sessionStorage.setItem('gh_owner', owner);
+      sessionStorage.setItem('gh_repo', repo);
+      sessionStorage.setItem('gh_token', token);
+
+      const pushBtn = document.getElementById('exec-gh-push-btn');
+      pushBtn.textContent = '更新中...';
+      pushBtn.disabled = true;
+
+      try {
+        const modifiedBytes = await buildModifiedPdfBytes();
+        const base64Content = uint8ToBase64(modifiedBytes);
+        const encodedPath = filePath.split('/').map(encodeURIComponent).join('/');
+        const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodedPath}`;
+
+        const headers = {
+          'Authorization': `Bearer ${token}`,
+          'Accept': 'application/vnd.github+json',
+          'Content-Type': 'application/json'
+        };
+
+        let sha = null;
+        const getRes = await fetch(apiUrl, { headers });
+        if (getRes.ok) {
+          const existing = await getRes.json();
+          sha = existing.sha;
+        }
+
+        const body = {
+          message: `Update ${filePath} from app`,
+          content: base64Content
+        };
+        if (sha) body.sha = sha;
+
+        const putRes = await fetch(apiUrl, {
+          method: 'PUT',
+          headers,
+          body: JSON.stringify(body)
+        });
+
+        if (!putRes.ok) {
+          const errData = await putRes.json().catch(() => ({}));
+          throw new Error(errData.message || `HTTP ${putRes.status}`);
+        }
+
+        originalPdfBytes = new Uint8Array(modifiedBytes);
+        document.getElementById('gh-modal').style.display = 'none';
+        alert(`GitHubの「${filePath}」を更新しました！`);
+      } catch (err) {
+        alert('GitHub更新エラー: ' + err.message);
+      } finally {
+        pushBtn.textContent = '🚀 リポジトリに書き込む';
+        pushBtn.disabled = false;
+      }
+    });
 
     document.getElementById('count-btn').addEventListener('click', () => {
       const targetItems = allTextItems.filter(it => it.pageNum >= 3);
@@ -1143,7 +1354,7 @@
     }
 
     function updatePageControls() {
-      document.getElementById('page-indicator').textContent = `${currentPage} / ${totalPages}`;
+      document.getElementById('page-indicator').textContent = `${currentPage}/${totalPages}`;
       document.getElementById('prev-page').disabled = (currentPage <= 1);
       document.getElementById('next-page').disabled = (currentPage >= totalPages);
     }
@@ -1173,58 +1384,7 @@
       saveBtn.disabled = true;
 
       try {
-        const { PDFDocument, rgb } = PDFLib;
-        const pdfLibDoc = await PDFDocument.load(originalPdfBytes);
-        pdfLibDoc.registerFontkit(fontkit);
-
-        let customFont = null;
-        const hasNonAscii = Array.from(annotations.values()).some(
-          a => a.type === 'replace' && /[^\x00-\x7F]/.test(a.newText)
-        );
-        if (hasNonAscii) {
-          const fontBytes = await fetch(
-            'https://cdn.jsdelivr.net/gh/googlefonts/noto-cjk@main/Sans/OTF/Japanese/NotoSansCJKjp-Regular.otf'
-          ).then(res => res.arrayBuffer());
-          customFont = await pdfLibDoc.embedFont(fontBytes);
-        } else {
-          customFont = await pdfLibDoc.embedFont(PDFLib.StandardFonts.HelveticaBold);
-        }
-
-        const pages = pdfLibDoc.getPages();
-
-        for (const [itemId, ann] of annotations.entries()) {
-          const item = allTextItems.find(it => it.id === itemId);
-          if (!item) continue;
-          const page = pages[item.pageNum - 1];
-
-          if (ann.type === 'circle') {
-            page.drawEllipse({
-              x: item.x + item.width / 2,
-              y: item.y + item.height * 0.35,
-              xScale: Math.max(item.width / 2 + 2.5, 6),
-              yScale: Math.max(item.height * 0.52, 4.5),
-              borderColor: rgb(0.86, 0.15, 0.15),
-              borderWidth: 1.0
-            });
-          } else if (ann.type === 'replace') {
-            page.drawRectangle({
-              x: item.x - 1,
-              y: item.y - 2,
-              width: item.width + 8,
-              height: item.height + 3,
-              color: rgb(1, 1, 1)
-            });
-            page.drawText(ann.newText, {
-              x: item.x,
-              y: item.y,
-              size: item.fontSize || 11,
-              font: customFont,
-              color: rgb(0.86, 0.15, 0.15)
-            });
-          }
-        }
-
-        const modifiedPdfBytes = await pdfLibDoc.save();
+        const modifiedPdfBytes = await buildModifiedPdfBytes();
         const blob = new Blob([modifiedPdfBytes], { type: 'application/pdf' });
         const url = URL.createObjectURL(blob);
 
