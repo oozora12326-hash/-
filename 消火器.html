@@ -62,16 +62,24 @@
       width: 100%;
     }
 
+    /* ▼ 上部ツールバー（中央寄せ） ▼ */
     .top-bar {
       display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 8px 10px;
+      justify-content: center;
+      padding: 8px 14px;
       background: #0f172a;
       border-bottom: 1px solid #334155;
-      height: 56px;
       flex-shrink: 0;
       z-index: 20;
+    }
+    .top-bar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      max-width: 560px;
+      margin: 0 auto;
     }
     .search-box {
       display: flex;
@@ -80,6 +88,7 @@
       border: 1px solid #475569;
       border-radius: 8px;
       overflow: hidden;
+      min-width: 0;
     }
     .search-box input {
       flex: 1;
@@ -87,7 +96,7 @@
       border: none;
       color: #fff;
       padding: 8px 10px;
-      font-size: 16px;
+      font-size: 15px;
       outline: none;
       min-width: 0;
     }
@@ -95,7 +104,7 @@
       background: #2563eb;
       color: #fff;
       border: none;
-      padding: 0 12px;
+      padding: 0 11px;
       font-size: 15px;
       font-weight: bold;
       cursor: pointer;
@@ -105,8 +114,8 @@
       color: #fff;
       border: none;
       border-radius: 8px;
-      padding: 0 10px;
-      height: 38px;
+      padding: 0 9px;
+      height: 36px;
       font-size: 12px;
       font-weight: bold;
       white-space: nowrap;
@@ -115,7 +124,7 @@
     .hit-nav {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
       font-size: 12px;
       white-space: nowrap;
     }
@@ -124,11 +133,11 @@
       color: #fff;
       border: none;
       border-radius: 6px;
-      padding: 6px 8px;
-      font-size: 13px;
+      padding: 6px 7px;
+      font-size: 12px;
     }
 
-    /* PDF表示エリア（拡大時はドラッグパン可能・スクロールバー非表示） */
+    /* PDF表示エリア */
     .viewer-area {
       flex: 1;
       position: relative;
@@ -156,7 +165,7 @@
     /* 拡大・縮小フローティングボタン */
     .zoom-controls {
       position: absolute;
-      right: 12px;
+      right: 14px;
       bottom: 14px;
       display: flex;
       flex-direction: column;
@@ -164,8 +173,8 @@
       z-index: 15;
     }
     .zoom-btn {
-      width: 42px;
-      height: 42px;
+      width: 40px;
+      height: 40px;
       border-radius: 10px;
       border: 1px solid #475569;
       background: rgba(15, 23, 42, 0.9);
@@ -180,40 +189,53 @@
     }
     .zoom-reset {
       font-size: 11px;
-      height: 28px;
+      height: 26px;
     }
 
+    /* ▼ 下部ツールバー（中央寄せ・本数出力追加） ▼ */
     .bottom-bar {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 8px 12px;
+      justify-content: center;
+      padding: 8px 14px;
       background: #0f172a;
       border-top: 1px solid #334155;
-      height: 60px;
       flex-shrink: 0;
-      gap: 8px;
       z-index: 20;
+    }
+    .bottom-bar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      max-width: 560px;
+      margin: 0 auto;
+      flex-wrap: nowrap;
     }
     .page-controls {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
     .btn {
       background: #334155;
       color: #fff;
       border: none;
       border-radius: 8px;
-      padding: 10px 14px;
-      font-size: 14px;
+      padding: 9px 11px;
+      font-size: 13px;
       font-weight: bold;
       cursor: pointer;
+      white-space: nowrap;
     }
     .btn:disabled { opacity: 0.4; }
+    .btn-count {
+      background: #0284c7;
+      padding: 9px 11px;
+    }
     .btn-save {
       background: #16a34a;
-      padding: 10px 18px;
+      padding: 9px 13px;
     }
 
     /* ヒット文字と被らない確認ダイアログ */
@@ -222,7 +244,7 @@
       position: fixed;
       left: 50%;
       transform: translateX(-50%);
-      width: calc(100% - 24px);
+      width: calc(100% - 28px);
       max-width: 420px;
       z-index: 100;
     }
@@ -300,6 +322,74 @@
       background: #2563eb;
       padding: 9px 16px;
     }
+
+    /* ▼ 本数出力モーダル ▼ */
+    #count-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .count-card {
+      background: #0f172a;
+      border: 1px solid #475569;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 480px;
+      max-height: 82vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7);
+    }
+    .count-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      border-bottom: 1px solid #334155;
+      font-weight: bold;
+      font-size: 16px;
+    }
+    .count-body {
+      padding: 14px 16px;
+      overflow-y: auto;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    .type-block {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+    .type-title {
+      font-weight: bold;
+      color: #38bdf8;
+      font-size: 14px;
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+    .year-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 2px 6px;
+      border-bottom: 1px dashed #334155;
+    }
+    .year-row:last-child { border-bottom: none; }
+    .count-footer {
+      display: flex;
+      gap: 8px;
+      padding: 12px 16px;
+      border-top: 1px solid #334155;
+      background: #0f172a;
+    }
   </style>
 </head>
 <body>
@@ -318,15 +408,17 @@
 
   <div id="workspace">
     <div class="top-bar">
-      <div class="search-box">
-        <input type="search" id="search-input" placeholder="数字・文字を検索..." inputmode="decimal" />
-        <button id="search-btn">🔍</button>
-      </div>
-      <button class="btn-auto-circle" id="auto-circle-btn" title="検索ヒット箇所を一括赤丸">一括赤丸</button>
-      <div class="hit-nav" id="hit-nav" style="display: none;">
-        <span id="hit-counter">0/0</span>
-        <button id="prev-hit">▲</button>
-        <button id="next-hit">▼</button>
+      <div class="top-bar-inner">
+        <div class="search-box">
+          <input type="search" id="search-input" placeholder="数字・文字を検索..." inputmode="decimal" />
+          <button id="search-btn">🔍</button>
+        </div>
+        <button class="btn-auto-circle" id="auto-circle-btn" title="検索ヒット箇所を一括赤丸">一括赤丸</button>
+        <div class="hit-nav" id="hit-nav" style="display: none;">
+          <span id="hit-counter">0/0</span>
+          <button id="prev-hit">▲</button>
+          <button id="next-hit">▼</button>
+        </div>
       </div>
     </div>
 
@@ -336,7 +428,6 @@
         <canvas id="overlay-canvas"></canvas>
       </div>
 
-      <!-- 拡大・縮小ボタン -->
       <div class="zoom-controls">
         <button class="zoom-btn" id="zoom-in" title="拡大">＋</button>
         <button class="zoom-btn zoom-reset" id="zoom-reset" title="倍率リセット">100%</button>
@@ -345,15 +436,19 @@
     </div>
 
     <div class="bottom-bar">
-      <div class="page-controls">
-        <button class="btn" id="prev-page">◀ 前</button>
-        <span id="page-indicator" style="font-size: 14px; min-width: 60px; text-align: center;">1 / 1</span>
-        <button class="btn" id="next-page">次 ▶</button>
+      <div class="bottom-bar-inner">
+        <div class="page-controls">
+          <button class="btn" id="prev-page">◀ 前</button>
+          <span id="page-indicator" style="font-size: 13px; min-width: 52px; text-align: center;">1 / 1</span>
+          <button class="btn" id="next-page">次 ▶</button>
+        </div>
+        <button class="btn btn-count" id="count-btn">📊 本数出力</button>
+        <button class="btn btn-save" id="save-btn">💾 保存</button>
       </div>
-      <button class="btn btn-save" id="save-btn">💾 保存</button>
     </div>
   </div>
 
+  <!-- ヒット文字と被らない確認ダイアログ -->
   <div id="action-modal" class="pos-bottom">
     <div class="modal-card">
       <div class="modal-header">
@@ -369,6 +464,21 @@
           <input type="text" id="replace-input" placeholder="修正後の文字・数字" />
           <button class="btn btn-update" id="apply-edit-btn">変更</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 本数出力モーダル -->
+  <div id="count-modal">
+    <div class="count-card">
+      <div class="count-header">
+        <span>📊 種類・年数別 本数集計（3枚目〜）</span>
+        <button class="btn-close-x" id="close-count-btn">✕</button>
+      </div>
+      <div class="count-body" id="count-body"></div>
+      <div class="count-footer">
+        <button class="btn" style="flex: 1; background: #2563eb;" id="copy-count-btn">📋 結果をコピー</button>
+        <button class="btn" id="close-count-btn-2">閉じる</button>
       </div>
     </div>
   </div>
@@ -390,10 +500,11 @@
     let activeItemId = null;
     let currentViewport = null;
 
-    // ズーム・パン状態
     let zoomScale = 1.0;
     let panX = 0;
     let panY = 0;
+
+    let lastCountPlainText = '';
 
     const fileInput = document.getElementById('file-input');
     const pdfCanvas = document.getElementById('pdf-canvas');
@@ -455,6 +566,108 @@
       }
     }
 
+    // ▼ 本数出力（3ページ目以降の一覧表から種類・年数別に集計） ▼
+    document.getElementById('count-btn').addEventListener('click', () => {
+      const targetItems = allTextItems.filter(it => it.pageNum >= 3);
+      if (targetItems.length === 0) {
+        alert('3枚目以降のデータがありません。');
+        return;
+      }
+
+      // ページごと・行(Y座標)ごとにアイテムをグルーピング
+      const rowsByPage = new Map();
+      for (const it of targetItems) {
+        if (!rowsByPage.has(it.pageNum)) rowsByPage.set(it.pageNum, []);
+        const rows = rowsByPage.get(it.pageNum);
+        // 同じ行（Y座標の差が 5pt 以内）を探す
+        let matchedRow = rows.find(r => Math.abs(r.y - it.y) <= 5);
+        if (!matchedRow) {
+          matchedRow = { y: it.y, items: [] };
+          rows.push(matchedRow);
+        }
+        matchedRow.items.push(it);
+      }
+
+      // 集計構造: Map<種別, { total: number, years: Map<年, number> }>
+      const summary = new Map();
+      let grandTotal = 0;
+
+      for (const [, rows] of rowsByPage.entries()) {
+        for (const row of rows) {
+          // X座標順にソート
+          const sorted = row.items.sort((a, b) => a.x - b.x);
+          const texts = sorted.map(s => s.str.trim());
+
+          // 行内に4桁の西暦（1980〜2035）が含まれる行をデータ行とみなす
+          const yearToken = texts.find(t => /^(19\d\d|20[0-3]\d)$/.test(t));
+          if (!yearToken) continue;
+
+          // 種別候補（消火器の種別表記：ABC-10蓄圧、CO2-7、泡、強化液、水、粉末などのパターン）
+          const typeToken = texts.find(t =>
+            /(ABC|CO2|蓄圧|加圧|粉末|泡|強化液|二酸化炭素|ハロゲン|水|消火器)/.test(t) &&
+            !/^(消火器|種\s*別|消火器一覧表)/.test(t)
+          );
+
+          if (!typeToken) continue;
+
+          const typeKey = typeToken.replace(/\s+/g, '');
+          const yearKey = yearToken;
+
+          if (!summary.has(typeKey)) {
+            summary.set(typeKey, { total: 0, years: new Map() });
+          }
+          const entry = summary.get(typeKey);
+          entry.total += 1;
+          entry.years.set(yearKey, (entry.years.get(yearKey) || 0) + 1);
+          grandTotal += 1;
+        }
+      }
+
+      const countBody = document.getElementById('count-body');
+      if (summary.size === 0) {
+        countBody.innerHTML = '<p style="color:#94a3b8;">3枚目以降の一覧表から種別・製造年を検出できませんでした。</p>';
+        lastCountPlainText = '';
+      } else {
+        let html = `<div style="margin-bottom:10px; font-weight:bold; color:#4ade80;">合計本数：${grandTotal} 本</div>`;
+        let plainLines = [`【消火器 本数集計（3枚目以降）】合計: ${grandTotal}本`];
+
+        const sortedTypes = Array.from(summary.entries()).sort((a, b) => b[1].total - a[1].total);
+        for (const [typeName, data] of sortedTypes) {
+          html += `<div class="type-block">`;
+          html += `<div class="type-title"><span>${typeName}</span><span>計 ${data.total} 本</span></div>`;
+          plainLines.push(`\n■ ${typeName}（計 ${data.total} 本）`);
+
+          const sortedYears = Array.from(data.years.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+          for (const [yr, cnt] of sortedYears) {
+            html += `<div class="year-row"><span>${yr}年</span><span>${cnt} 本</span></div>`;
+            plainLines.push(`  ${yr}年: ${cnt}本`);
+          }
+          html += `</div>`;
+        }
+
+        countBody.innerHTML = html;
+        lastCountPlainText = plainLines.join('\n');
+      }
+
+      document.getElementById('count-modal').style.display = 'flex';
+    });
+
+    document.getElementById('close-count-btn').addEventListener('click', () => {
+      document.getElementById('count-modal').style.display = 'none';
+    });
+    document.getElementById('close-count-btn-2').addEventListener('click', () => {
+      document.getElementById('count-modal').style.display = 'none';
+    });
+    document.getElementById('copy-count-btn').addEventListener('click', async () => {
+      if (!lastCountPlainText) return;
+      try {
+        await navigator.clipboard.writeText(lastCountPlainText);
+        alert('集計結果をコピーしました。');
+      } catch {
+        alert('コピーに失敗しました。');
+      }
+    });
+
     function resetZoomPan() {
       zoomScale = 1.0;
       panX = 0;
@@ -467,7 +680,6 @@
       canvasWrapper.style.transform = `translate(${panX}px, ${panY}px) scale(${zoomScale})`;
     }
 
-    // 高画質レンダリング（拡大率と高精細倍率を反映）
     async function renderPage(pageNum) {
       const page = await pdfDoc.getPage(pageNum);
       const availWidth = viewerArea.clientWidth - 16;
@@ -553,7 +765,6 @@
       };
     }
 
-    // 拡大・縮小ボタン
     document.getElementById('zoom-in').addEventListener('click', async () => {
       zoomScale = Math.min(3.5, Number((zoomScale + 0.4).toFixed(1)));
       document.getElementById('zoom-reset').textContent = `${Math.round(zoomScale * 100)}%`;
@@ -574,7 +785,6 @@
       await renderPage(currentPage);
     });
 
-    // ドラッグパン（拡大時の移動）＆ 1本指スワイプ（100%時のページ送り）
     let isDragging = false;
     let dragMoved = false;
     let startX = 0, startY = 0;
@@ -627,7 +837,6 @@
       }
     });
 
-    // 検索
     document.getElementById('search-btn').addEventListener('click', executeSearch);
     document.getElementById('search-input').addEventListener('keydown', (e) => {
       if (e.key === 'Enter') executeSearch();
