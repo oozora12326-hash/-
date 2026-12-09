@@ -7,6 +7,7 @@
   <style>
     :root {
       --primary: #2563eb;
+      --success: #059669;
       --danger: #dc2626;
       --bg: #f3f4f6;
       --card: #ffffff;
@@ -25,7 +26,7 @@
       background-color: var(--bg);
       color: var(--text);
       padding: 16px;
-      padding-bottom: 48px;
+      padding-bottom: 56px;
       line-height: 1.5;
     }
 
@@ -116,7 +117,7 @@
     .preview-wrapper {
       position: relative;
       width: 100%;
-      margin-top: 8px;
+      margin-top: 10px;
       display: none;
     }
 
@@ -140,6 +141,31 @@
       height: 30px;
       font-size: 1rem;
       cursor: pointer;
+    }
+
+    .preview-actions {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 8px;
+    }
+
+    .download-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background-color: #ecfdf5;
+      color: var(--success);
+      border: 1px solid #a7f3d0;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .download-btn:active {
+      background-color: #d1fae5;
     }
 
     .submit-btn {
@@ -237,7 +263,13 @@
       object-fit: cover;
       border-radius: 8px;
       border: 1px solid #e5e7eb;
-      cursor: pointer;
+      display: block;
+    }
+
+    .card-footer-actions {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 8px;
     }
 
     .empty-msg {
@@ -269,7 +301,6 @@
       <div class="form-group">
         <label>写真撮影</label>
         <div class="camera-area">
-          <!-- capture="environment" でスマホの背面カメラを直接起動 -->
           <label for="cameraInput" class="camera-btn">
             <span class="camera-icon">📷</span>
             <span>カメラを起動して撮影</span>
@@ -280,6 +311,12 @@
         <div class="preview-wrapper" id="previewWrapper">
           <img id="previewImage" src="" alt="プレビュー">
           <button type="button" class="clear-photo-btn" id="clearPhotoBtn" title="写真を削除">✕</button>
+          <div class="preview-actions">
+            <a id="previewDownloadBtn" class="download-btn" href="#" download="不良箇所_撮影画像.jpg">
+              <span>📥</span>
+              <span>元画像をダウンロード</span>
+            </a>
+          </div>
         </div>
       </div>
 
@@ -297,8 +334,10 @@
 </div>
 
 <script>
-  const STORAGE_KEY = 'defect_records_v1';
-  let currentPhotoDataUrl = '';
+  const STORAGE_KEY = 'defect_records_v2';
+  let currentThumbDataUrl = '';
+  let currentOriginalDataUrl = '';
+  let currentOriginalExt = 'jpg';
 
   const form = document.getElementById('defectForm');
   const locationInput = document.getElementById('locationInput');
@@ -306,24 +345,58 @@
   const cameraInput = document.getElementById('cameraInput');
   const previewWrapper = document.getElementById('previewWrapper');
   const previewImage = document.getElementById('previewImage');
+  const previewDownloadBtn = document.getElementById('previewDownloadBtn');
   const clearPhotoBtn = document.getElementById('clearPhotoBtn');
   const recordList = document.getElementById('recordList');
   const recordCount = document.getElementById('recordCount');
 
-  // 初期表示
   document.addEventListener('DOMContentLoaded', renderRecords);
 
-  // カメラ撮影時の処理（自動リサイズ＆圧縮して保存容量を節約）
+  // ファイル名用に安全な文字列へ変換
+  function sanitizeFileName(str) {
+    return (str || '不良箇所')
+      .replace(/[\\/:*?"<>|\s]+/g, '_')
+      .slice(0, 30);
+  }
+
+  // ダウンロード用リンクの更新
+  function updatePreviewDownloadLink() {
+    if (!currentOriginalDataUrl) return;
+    const locPart = sanitizeFileName(locationInput.value.trim());
+    const now = new Date();
+    const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}_${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;
+    previewDownloadBtn.href = currentOriginalDataUrl;
+    previewDownloadBtn.download = `${locPart}_${stamp}.${currentOriginalExt}`;
+  }
+
+  locationInput.addEventListener('input', updatePreviewDownloadLink);
+
+  // カメラ撮影時の処理（元画像を保持しつつ、一覧保存用に縮小版も作成）
   cameraInput.addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (!file) return;
 
+    const mimeExtMap = {
+      'image/jpeg': 'jpg',
+      'image/png': 'png',
+      'image/webp': 'webp',
+      'image/heic': 'heic',
+      'image/heif': 'heif'
+    };
+    const nameExt = file.name && file.name.includes('.')
+      ? file.name.split('.').pop().toLowerCase()
+      : '';
+    currentOriginalExt = mimeExtMap[file.type] || nameExt || 'jpg';
+
     const reader = new FileReader();
     reader.onload = (event) => {
+      currentOriginalDataUrl = event.target.result;
+      updatePreviewDownloadLink();
+
       const img = new Image();
       img.onload = () => {
         const canvas = document.createElement('canvas');
-        const MAX_SIZE = 1024; // 長辺を最大1024pxに圧縮
+        const MAX_SIZE = 1024;
         let width = img.width;
         let height = img.height;
 
@@ -340,23 +413,26 @@
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0, width, height);
 
-        // JPEG品質0.7で軽量化
-        currentPhotoDataUrl = canvas.toDataURL('image/jpeg', 0.7);
-        previewImage.src = currentPhotoDataUrl;
+        currentThumbDataUrl = canvas.toDataURL('image/jpeg', 0.7);
+        previewImage.src = currentThumbDataUrl;
         previewWrapper.style.display = 'block';
       };
-      img.src = event.target.result;
+      img.src = currentOriginalDataUrl;
     };
     reader.readAsDataURL(file);
   });
 
-  // 撮影写真の取り消し
-  clearPhotoBtn.addEventListener('click', () => {
-    currentPhotoDataUrl = '';
+  function clearPhotoState() {
+    currentThumbDataUrl = '';
+    currentOriginalDataUrl = '';
+    currentOriginalExt = 'jpg';
     cameraInput.value = '';
     previewImage.src = '';
+    previewDownloadBtn.href = '#';
     previewWrapper.style.display = 'none';
-  });
+  }
+
+  clearPhotoBtn.addEventListener('click', clearPhotoState);
 
   // フォーム送信（記録保存）
   form.addEventListener('submit', (e) => {
@@ -368,43 +444,46 @@
 
     const now = new Date();
     const timestamp = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const fileStamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}_${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;
 
     const newRecord = {
       id: Date.now(),
       location,
       content,
-      photo: currentPhotoDataUrl,
+      photo: currentThumbDataUrl,
+      originalPhoto: currentOriginalDataUrl,
+      fileName: `${sanitizeFileName(location)}_${fileStamp}.${currentOriginalExt}`,
       createdAt: timestamp
     };
 
     const records = getRecords();
-    records.unshift(newRecord); // 新しい順に追加
+    records.unshift(newRecord);
 
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
     } catch (err) {
-      alert('端末の保存容量がいっぱいです。不要な記録を削除してください。');
-      return;
+      // 元画像を含めて容量オーバーした場合は、軽量版のみで再試行
+      newRecord.originalPhoto = '';
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+        alert('端末の保存容量上限に近いため、元画像は省いて一覧用画像のみ保存しました。必要に応じて撮影直後にダウンロードしてください。');
+      } catch (err2) {
+        alert('端末の保存容量がいっぱいです。不要な記録を削除してください。');
+        return;
+      }
     }
 
-    // フォームリセット
     locationInput.value = '';
     contentInput.value = '';
-    currentPhotoDataUrl = '';
-    cameraInput.value = '';
-    previewImage.src = '';
-    previewWrapper.style.display = 'none';
-
+    clearPhotoState();
     renderRecords();
   });
 
-  // データの取得
   function getRecords() {
     const data = localStorage.getItem(STORAGE_KEY);
     return data ? JSON.parse(data) : [];
   }
 
-  // データの削除（誤操作防止の確認ダイアログ付き）
   function deleteRecord(id) {
     if (!confirm('この記録を削除してもよろしいですか？')) return;
     const records = getRecords().filter(item => item.id !== id);
@@ -412,9 +491,8 @@
     renderRecords();
   }
 
-  // HTMLエスケープ
   function escapeHtml(str) {
-    return str.replace(/[&<>"']/g, (match) => ({
+    return String(str).replace(/[&<>"']/g, (match) => ({
       '&': '&amp;',
       '<': '&lt;',
       '>': '&gt;',
@@ -423,7 +501,6 @@
     }[match]));
   }
 
-  // 一覧の描画
   function renderRecords() {
     const records = getRecords();
     recordCount.textContent = `${records.length}件`;
@@ -433,19 +510,33 @@
       return;
     }
 
-    recordList.innerHTML = records.map(item => `
-      <div class="record-card">
-        <div class="record-top">
-          <div>
-            <div class="record-location">${escapeHtml(item.location)}</div>
-            <div class="record-date">${escapeHtml(item.createdAt)}</div>
+    recordList.innerHTML = records.map(item => {
+      const downloadSrc = item.originalPhoto || item.photo;
+      const downloadLabel = item.originalPhoto ? '元画像をダウンロード' : '画像をダウンロード';
+      const safeFileName = escapeHtml(item.fileName || '不良箇所_画像.jpg');
+
+      return `
+        <div class="record-card">
+          <div class="record-top">
+            <div>
+              <div class="record-location">${escapeHtml(item.location)}</div>
+              <div class="record-date">${escapeHtml(item.createdAt)}</div>
+            </div>
+            <button type="button" class="delete-btn" onclick="deleteRecord(${item.id})">削除</button>
           </div>
-          <button type="button" class="delete-btn" onclick="deleteRecord(${item.id})">削除</button>
+          <div class="record-content">${escapeHtml(item.content)}</div>
+          ${item.photo ? `<img class="record-photo" src="${item.photo}" alt="不良箇所写真">` : ''}
+          ${downloadSrc ? `
+            <div class="card-footer-actions">
+              <a class="download-btn" href="${downloadSrc}" download="${safeFileName}">
+                <span>📥</span>
+                <span>${downloadLabel}</span>
+              </a>
+            </div>
+          ` : ''}
         </div>
-        <div class="record-content">${escapeHtml(item.content)}</div>
-        ${item.photo ? `<img class="record-photo" src="${item.photo}" alt="不良箇所写真">` : ''}
-      </div>
-    `).join('');
+      `;
+    }).join('');
   }
 </script>
 
