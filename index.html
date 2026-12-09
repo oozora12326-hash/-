@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>消防設備点検・防災業務 ポータル</title>
+  <title>DKC点検ポータル</title>
   <!-- Google Fonts: Inter & Noto Sans JP -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -107,9 +107,21 @@
         </button>
         <div class="min-w-0">
           <h1 id="header-title" class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight truncate">
-            消防設備点検・防災業務 ポータル
+            DKC点検ポータル
           </h1>
-          <p id="header-subtitle" class="text-xs text-slate-500 mt-0.5 truncate">
+          <!-- ホーム画面用：点検期間表示 ＋ ✒️ 編集ボタン -->
+          <div id="header-period-row" class="flex items-center gap-1.5 mt-0.5">
+            <span id="header-period-text" class="text-xs sm:text-sm font-bold text-blue-700 bg-blue-50/90 border border-blue-200/80 px-2.5 py-0.5 rounded-lg tracking-wide">
+              2026/4/1〜4/26
+            </span>
+            <button type="button" onclick="openPeriodModal()"
+              class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-slate-100 hover:bg-blue-100 active:scale-95 border border-slate-200 text-sm transition"
+              title="点検期間（日付）を変更" aria-label="点検期間を変更">
+              ✒️
+            </button>
+          </div>
+          <!-- サブ画面用：サブタイトル -->
+          <p id="header-subtitle" class="hidden text-xs text-slate-500 mt-0.5 truncate">
             タッチ操作で各機能へ移動
           </p>
         </div>
@@ -435,6 +447,59 @@
     </div>
   </div>
 
+  <!-- ==================== 点検期間（日付）編集モーダル ==================== -->
+  <div id="period-modal" class="hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border border-slate-200 animate-[fadeSlideIn_0.18s_ease-out]">
+      <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
+        <h3 class="text-lg font-bold text-slate-900">✒️ 点検期間（日付）の変更</h3>
+        <button type="button" onclick="closePeriodModal()"
+          class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold flex items-center justify-center">
+          ✕
+        </button>
+      </div>
+
+      <form id="period-form" class="space-y-4">
+        <!-- カレンダーから開始日・終了日を選択 -->
+        <div class="bg-blue-50/60 border border-blue-100 rounded-2xl p-3.5 space-y-3">
+          <div class="text-xs font-bold text-blue-900">📅 カレンダーから期間を選択（自動整形）</div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="period-start-input" class="block text-[11px] font-bold text-slate-600 mb-1">開始日</label>
+              <input id="period-start-input" type="date" onchange="syncPeriodFromDates()"
+                class="w-full px-2.5 py-2 rounded-xl border border-slate-300 focus:border-blue-500 outline-none text-xs sm:text-sm text-slate-900 bg-white" />
+            </div>
+            <div>
+              <label for="period-end-input" class="block text-[11px] font-bold text-slate-600 mb-1">終了日（任意）</label>
+              <input id="period-end-input" type="date" onchange="syncPeriodFromDates()"
+                class="w-full px-2.5 py-2 rounded-xl border border-slate-300 focus:border-blue-500 outline-none text-xs sm:text-sm text-slate-900 bg-white" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 表示テキスト直接編集 -->
+        <div>
+          <label for="period-text-input" class="block text-sm font-bold text-slate-800 mb-1">
+            表示する日付テキスト
+          </label>
+          <input id="period-text-input" type="text" required placeholder="例：2026/4/1〜4/26"
+            class="w-full px-3.5 py-3 rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none text-sm font-bold text-slate-900" />
+          <p class="text-[11px] text-slate-400 mt-1">※ 直接文字を書き換えて自由に調整することもできます</p>
+        </div>
+
+        <div class="flex items-center gap-2.5 pt-1">
+          <button type="button" onclick="closePeriodModal()"
+            class="flex-1 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+            キャンセル
+          </button>
+          <button type="submit"
+            class="flex-1 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold text-sm shadow-sm transition">
+            反映する
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- ==================== カスタム確認ダイアログ（confirm代替） ==================== -->
   <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl border border-slate-200 animate-[fadeSlideIn_0.15s_ease-out]">
@@ -479,8 +544,8 @@
 
     const VIEW_META = {
       home: {
-        title: '消防設備点検・防災業務 ポータル',
-        subtitle: 'タッチ操作で各機能へ移動',
+        title: 'DKC点検ポータル',
+        subtitle: '',
         showBack: false
       },
       schedule: {
@@ -519,19 +584,139 @@
 
       const backBtn = document.getElementById('header-back-btn');
       const rightSlot = document.getElementById('header-right-slot');
+      const periodRow = document.getElementById('header-period-row');
+      const subtitleEl = document.getElementById('header-subtitle');
+
       if (meta.showBack) {
         backBtn.classList.remove('hidden');
         backBtn.classList.add('inline-flex');
         rightSlot.classList.add('hidden');
+        periodRow.classList.add('hidden');
+        subtitleEl.classList.remove('hidden');
       } else {
         backBtn.classList.add('hidden');
         backBtn.classList.remove('inline-flex');
         rightSlot.classList.remove('hidden');
+        periodRow.classList.remove('hidden');
+        subtitleEl.classList.add('hidden');
         updateHomeBadges();
       }
 
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
+
+    /**
+     * ============================================================================
+     * 点検期間（日付）の保存・フォーマット・編集モーダル制御
+     * ============================================================================
+     */
+    const PERIOD_STORAGE_KEY = 'dkc_portal_inspection_period_v1';
+    const DEFAULT_PERIOD_DATA = {
+      text: '2026/4/1〜4/26',
+      start: '2026-04-01',
+      end: '2026-04-26'
+    };
+
+    /**
+     * 保存済み点検期間データの取得
+     */
+    function loadPeriodData() {
+      try {
+        const raw = localStorage.getItem(PERIOD_STORAGE_KEY);
+        if (!raw) return { ...DEFAULT_PERIOD_DATA };
+        const parsed = JSON.parse(raw);
+        return {
+          text: parsed.text || DEFAULT_PERIOD_DATA.text,
+          start: parsed.start || '',
+          end: parsed.end || ''
+        };
+      } catch (e) {
+        return { ...DEFAULT_PERIOD_DATA };
+      }
+    }
+
+    /**
+     * ヘッダーの日付表示を更新
+     */
+    function renderPeriodDisplay() {
+      const data = loadPeriodData();
+      document.getElementById('header-period-text').textContent = data.text;
+    }
+
+    /**
+     * YYYY-MM-DD 文字列を「2026/4/1〜4/26」形式へ整形
+     */
+    function formatPeriodRange(startStr, endStr) {
+      if (!startStr && !endStr) return '';
+      const parseYMD = (s) => {
+        if (!s) return null;
+        const [y, m, d] = s.split('-').map(Number);
+        if (!y || !m || !d) return null;
+        return { y, m, d };
+      };
+      const s = parseYMD(startStr);
+      const e = parseYMD(endStr);
+
+      if (s && e) {
+        const startFormatted = `${s.y}/${s.m}/${s.d}`;
+        const endFormatted = (s.y === e.y) ? `${e.m}/${e.d}` : `${e.y}/${e.m}/${e.d}`;
+        return `${startFormatted}〜${endFormatted}`;
+      }
+      if (s) return `${s.y}/${s.m}/${s.d}`;
+      if (e) return `${e.y}/${e.m}/${e.d}`;
+      return '';
+    }
+
+    /**
+     * カレンダー入力変更時に表示用テキスト欄へ自動反映
+     */
+    function syncPeriodFromDates() {
+      const startVal = document.getElementById('period-start-input').value;
+      const endVal = document.getElementById('period-end-input').value;
+      const formatted = formatPeriodRange(startVal, endVal);
+      if (formatted) {
+        document.getElementById('period-text-input').value = formatted;
+      }
+    }
+
+    /**
+     * 点検期間編集モーダルを開く
+     */
+    function openPeriodModal() {
+      const data = loadPeriodData();
+      document.getElementById('period-start-input').value = data.start || '';
+      document.getElementById('period-end-input').value = data.end || '';
+      document.getElementById('period-text-input').value = data.text || DEFAULT_PERIOD_DATA.text;
+
+      document.getElementById('period-modal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('period-text-input').focus(), 60);
+    }
+
+    /**
+     * 点検期間編集モーダルを閉じる
+     */
+    function closePeriodModal() {
+      document.getElementById('period-modal').classList.add('hidden');
+    }
+
+    /**
+     * 点検期間フォーム保存処理
+     */
+    document.getElementById('period-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = document.getElementById('period-text-input').value.trim();
+      if (!text) return;
+
+      const payload = {
+        text,
+        start: document.getElementById('period-start-input').value,
+        end: document.getElementById('period-end-input').value
+      };
+      localStorage.setItem(PERIOD_STORAGE_KEY, JSON.stringify(payload));
+      renderPeriodDisplay();
+      closePeriodModal();
+      showToast('点検期間を更新しました');
+    });
 
     // 右スワイプでサブ画面からホームへ戻るジェスチャー対応
     (function setupSwipeBack() {
@@ -548,6 +733,7 @@
         if (currentView === 'home') return;
         // モーダル表示中や横スクロールテーブル内は除外
         if (!document.getElementById('request-modal').classList.contains('hidden')) return;
+        if (!document.getElementById('period-modal').classList.contains('hidden')) return;
         if (!document.getElementById('confirm-modal').classList.contains('hidden')) return;
 
         if (e.changedTouches.length === 1) {
@@ -1270,6 +1456,7 @@
      * 初期起動処理
      */
     window.addEventListener('DOMContentLoaded', async () => {
+      renderPeriodDisplay();
       updateHomeBadges();
       await renderScheduleList();
       renderRequestsList();
