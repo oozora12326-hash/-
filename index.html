@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="DKC赤入れ" />
-  <title>PDF製造番号・ワード検索＆赤入れビューア（DKC消火器 PDF挿入・別画面表示版）</title>
+  <title>PDF製造番号・ワード検索＆赤入れビューア（DKC消火器 赤丸位置ズレ修正版）</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
   <script src="https://unpkg.com/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js"></script>
@@ -1197,6 +1197,17 @@
     function upsertSelectedAnnotation(mutatorFn) {
       if (!state.selectedTarget) return;
       const t = state.selectedTarget;
+      const activeHit = (state.activeHitIndex >= 0 && state.hits[state.activeHitIndex])
+        ? state.hits[state.activeHitIndex]
+        : null;
+      if (activeHit && activeHit.id === t.key) {
+        t.pageIndex = activeHit.pageIndex;
+        t.text = activeHit.text;
+        t.left = activeHit.left;
+        t.top = activeHit.top;
+        t.width = activeHit.width;
+        t.height = activeHit.height;
+      }
       const current = state.annotations[t.key] || {
         key: t.key,
         pageIndex: t.pageIndex,
@@ -1234,12 +1245,39 @@
         const pageObj = state.pages[anno.pageIndex];
         if (!pageObj) return;
 
+        let baseLeft = Number(anno.left);
+        let baseTop = Number(anno.top);
+        let baseW = Number(anno.width);
+        let baseH = Number(anno.height);
+
+        // 座標が欠損・NaN・0付近に潰れている場合は、該当テキストの座標から再取得する
+        if (!Number.isFinite(baseLeft) || !Number.isFinite(baseTop) || (baseLeft === 0 && baseTop === 0 && anno.text)) {
+          const matchedItem = pageObj.textItems.find(it =>
+            String(it.str).trim() === String(anno.text || '').trim()
+          );
+          if (matchedItem) {
+            baseLeft = matchedItem.left;
+            baseTop = matchedItem.top;
+            baseW = matchedItem.width;
+            baseH = matchedItem.height;
+            anno.left = baseLeft;
+            anno.top = baseTop;
+            anno.width = baseW;
+            anno.height = baseH;
+          }
+        }
+
+        if (!Number.isFinite(baseLeft)) baseLeft = 0;
+        if (!Number.isFinite(baseTop)) baseTop = 0;
+        if (!Number.isFinite(baseW) || baseW <= 0) baseW = 40;
+        if (!Number.isFinite(baseH) || baseH <= 0) baseH = 14;
+
         const maxW = pageObj.viewport.width;
         const maxH = pageObj.viewport.height;
-        const leftPx = Math.max(0, Math.min(maxW - 8, anno.left * s));
-        const topPx = Math.max(0, Math.min(maxH - 8, anno.top * s));
-        const widthPx = Math.max(8, Math.min(maxW - leftPx, anno.width * s));
-        const heightPx = Math.max(8, Math.min(maxH - topPx, anno.height * s));
+        const leftPx = Math.max(0, Math.min(maxW - 8, baseLeft * s));
+        const topPx = Math.max(0, Math.min(maxH - 8, baseTop * s));
+        const widthPx = Math.max(8, Math.min(maxW - leftPx, baseW * s));
+        const heightPx = Math.max(8, Math.min(maxH - topPx, baseH * s));
 
         const padX = Math.max(4, Math.round(5 * s));
         const padY = Math.max(2, Math.round(3 * s));
@@ -1269,7 +1307,7 @@
           // 赤丸や元文字と重ならないよう右外側（または赤丸の外側）に配置
           const circleRight = anno.checked ? (leftPx + widthPx + padX) : (leftPx + widthPx);
           const offsetX = circleRight + Math.max(8, Math.round(10 * s));
-          const fontPx = Math.max(10, Math.min(24, Math.round((anno.height || 12) * s * 0.92)));
+          const fontPx = Math.max(10, Math.min(24, Math.round(baseH * s * 0.92)));
           textEl.style.left = `${Math.round(offsetX)}px`;
           textEl.style.top = `${Math.round(topPx - Math.max(1, Math.round(1 * s)))}px`;
           textEl.style.fontSize = `${fontPx}px`;
