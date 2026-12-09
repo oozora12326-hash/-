@@ -24,38 +24,56 @@
       color: #f8fafc;
     }
 
+    /* 初期画面（大きく見やすく調整） */
     #upload-screen {
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       height: 100%;
-      padding: 18px;
+      padding: 12px;
       text-align: center;
       overflow-y: auto;
     }
     .upload-card {
       background: #334155;
       border: 2px dashed #64748b;
-      border-radius: 16px;
-      padding: 24px 18px;
+      border-radius: 18px;
+      padding: 24px 16px;
       width: 100%;
-      max-width: 480px;
+      max-width: 560px;
     }
+    .upload-icon {
+      font-size: 44px;
+      margin-bottom: 6px;
+      line-height: 1.1;
+    }
+    .upload-title {
+      margin: 0 0 6px 0;
+      font-size: 23px;
+      font-weight: bold;
+    }
+    .upload-desc {
+      margin: 0;
+      font-size: 14px;
+      color: #e2e8f0;
+      line-height: 1.5;
+    }
+
     .factory-btn-row {
       display: flex;
-      gap: 10px;
-      margin-top: 14px;
+      gap: 12px;
+      margin-top: 16px;
     }
     .factory-btn {
       flex: 1;
       background: #0284c7;
       color: #fff;
       border: none;
-      font-size: 16px;
+      font-size: 18px;
       font-weight: bold;
-      padding: 13px 10px;
-      border-radius: 12px;
+      padding: 15px 12px;
+      border-radius: 14px;
       cursor: pointer;
       box-shadow: 0 4px 12px rgba(2, 132, 199, 0.35);
     }
@@ -69,55 +87,60 @@
 
     .file-list-box {
       margin-top: 14px;
-      background: #1e293b;
+      background: #0f172a;
       border: 1px solid #475569;
-      border-radius: 12px;
-      max-height: 240px;
+      border-radius: 14px;
+      max-height: 42vh;
       overflow-y: auto;
       text-align: left;
-      padding: 6px;
+      padding: 6px 8px;
       display: none;
     }
     .file-item-btn {
       width: 100%;
       background: transparent;
       border: none;
-      border-bottom: 1px solid #334155;
+      border-bottom: 1px solid #1e293b;
       color: #f8fafc;
-      padding: 9px 10px;
-      font-size: 13px;
+      padding: 12px 10px;
+      font-size: 15px;
+      font-weight: 500;
+      line-height: 1.4;
       text-align: left;
       cursor: pointer;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
     }
     .file-item-btn:last-child { border-bottom: none; }
     .file-item-btn:active { background: #334155; }
     .file-tag {
-      font-size: 10px;
-      background: #475569;
-      color: #e2e8f0;
-      padding: 2px 6px;
-      border-radius: 6px;
+      font-size: 11px;
+      font-weight: bold;
+      background: #334155;
+      color: #38bdf8;
+      padding: 3px 8px;
+      border-radius: 8px;
       flex-shrink: 0;
     }
 
     .upload-btn {
-      display: inline-block;
+      display: block;
+      width: 100%;
       background: #2563eb;
       color: #fff;
-      font-size: 15px;
+      font-size: 17px;
       font-weight: bold;
-      padding: 12px 20px;
-      border-radius: 12px;
+      padding: 15px 20px;
+      border-radius: 14px;
       cursor: pointer;
-      margin-top: 14px;
+      margin-top: 16px;
       box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
     }
     #file-input { display: none; }
 
+    /* 作業画面 */
     #workspace {
       display: none;
       flex-direction: column;
@@ -453,9 +476,9 @@
 
   <div id="upload-screen">
     <div class="upload-card">
-      <div style="font-size: 36px; margin-bottom: 8px;">📄</div>
-      <h2 style="margin: 0 0 6px 0; font-size: 19px;">消火器点検 PDF 選択</h2>
-      <p style="margin: 0; font-size: 13px; color: #cbd5e1;">
+      <div class="upload-icon">📄</div>
+      <h2 class="upload-title">消火器点検 PDF 選択</h2>
+      <p class="upload-desc">
         1工場側・2工場側の帳票を選択するか、端末/ドライブから開きます
       </p>
 
@@ -551,7 +574,6 @@
   <script>
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
-    // 1工場側 一覧
     const FACTORY_1_FILES = [
       '消火器具エコセンター.pdf',
       '消火器具プレス工場.pdf',
@@ -572,7 +594,6 @@
       '消火器具部品塗装工場.pdf'
     ];
 
-    // 2工場側 一覧
     const FACTORY_2_FILES = [
       '消火器具更衣室・完成車ヤード・シャワーテスター他周辺.pdf',
       '消火器具事務所・食堂棟.pdf',
@@ -639,15 +660,20 @@
     }
 
     async function loadFromRepoOrPicker(folderLabel, fname) {
-      const repoPath = `./pdfs/${encodeURIComponent(folderLabel)}/${encodeURIComponent(fname)}`;
-      try {
-        const res = await fetch(repoPath);
-        if (res.ok) {
-          const buf = await res.arrayBuffer();
-          await initializePdfFromBuffer(buf, fname);
-          return;
-        }
-      } catch (_) {}
+      const rootPath = `./${encodeURIComponent(fname)}`;
+      const subPath = `./pdfs/${encodeURIComponent(folderLabel)}/${encodeURIComponent(fname)}`;
+
+      for (const path of [rootPath, subPath]) {
+        try {
+          const res = await fetch(path);
+          if (res.ok) {
+            const buf = await res.arrayBuffer();
+            await initializePdfFromBuffer(buf, fname);
+            return;
+          }
+        } catch (_) {}
+      }
+
       originalFileName = fname.replace(/\.pdf$/i, '') + '_済.pdf';
       fileInput.click();
     }
