@@ -1,597 +1,1405 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>不良箇所記録アプリ</title>
-  <style>
-    :root {
-      --primary: #2563eb;
-      --success: #059669;
-      --danger: #dc2626;
-      --bg: #f3f4f6;
-      --card: #ffffff;
-      --text: #1f2937;
-      --border: #d1d5db;
-    }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PDF 照合・赤丸チェック</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="https://unpkg.com/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js"></script>
 
+  <style>
     * {
       box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
       margin: 0;
       padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #1e293b;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+      color: #f8fafc;
     }
 
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
-      background-color: var(--bg);
-      color: var(--text);
-      padding: 16px;
-      padding-bottom: 56px;
+    #upload-screen {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      padding: 12px;
+      text-align: center;
+      overflow-y: auto;
+    }
+    .upload-card {
+      background: #334155;
+      border: 2px dashed #64748b;
+      border-radius: 18px;
+      padding: 24px 16px;
+      width: 100%;
+      max-width: 560px;
+    }
+    .upload-icon {
+      font-size: 44px;
+      margin-bottom: 6px;
+      line-height: 1.1;
+    }
+    .upload-title {
+      margin: 0 0 6px 0;
+      font-size: 23px;
+      font-weight: bold;
+    }
+    .upload-desc {
+      margin: 0;
+      font-size: 14px;
+      color: #e2e8f0;
       line-height: 1.5;
     }
 
-    .container {
-      max-width: 600px;
-      margin: 0 auto;
-    }
-
-    h1 {
-      font-size: 1.25rem;
-      margin-bottom: 16px;
-      text-align: center;
-      color: #111827;
-    }
-
-    /* 入力フォームカード */
-    .form-card {
-      background: var(--card);
-      border-radius: 12px;
-      padding: 16px;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-      margin-bottom: 24px;
-    }
-
-    .form-group {
-      margin-bottom: 14px;
-    }
-
-    label {
-      display: block;
-      font-size: 0.9rem;
-      font-weight: bold;
-      margin-bottom: 6px;
-    }
-
-    input[type="text"],
-    textarea {
-      width: 100%;
-      padding: 10px 12px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font-size: 1rem;
-      background: #fff;
-    }
-
-    textarea {
-      resize: vertical;
-      min-height: 80px;
-    }
-
-    /* カメラボタン＆プレビュー */
-    .camera-area {
+    .factory-btn-row {
       display: flex;
-      align-items: center;
       gap: 12px;
-      flex-wrap: wrap;
+      margin-top: 16px;
     }
-
-    .camera-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      background-color: #f8fafc;
-      border: 2px dashed #94a3b8;
-      border-radius: 8px;
-      padding: 12px 18px;
-      font-size: 1rem;
-      font-weight: bold;
-      color: #334155;
-      cursor: pointer;
-      width: 100%;
-      transition: background 0.2s;
-    }
-
-    .camera-btn:active {
-      background-color: #e2e8f0;
-    }
-
-    .camera-icon {
-      font-size: 1.4rem;
-    }
-
-    #cameraInput {
-      display: none;
-    }
-
-    .preview-wrapper {
-      position: relative;
-      width: 100%;
-      margin-top: 10px;
-      display: none;
-    }
-
-    .preview-wrapper img {
-      width: 100%;
-      height: auto;
-      max-height: 360px;
-      object-fit: contain;
-      border-radius: 8px;
-      background: #111827;
-    }
-
-    .clear-photo-btn {
-      position: absolute;
-      top: 8px;
-      right: 8px;
-      background: rgba(0, 0, 0, 0.7);
+    .factory-btn {
+      flex: 1;
+      background: #0284c7;
       color: #fff;
       border: none;
-      border-radius: 50%;
-      width: 30px;
-      height: 30px;
-      font-size: 1rem;
-      cursor: pointer;
-    }
-
-    .preview-actions {
-      display: flex;
-      justify-content: flex-end;
-      margin-top: 8px;
-    }
-
-    .download-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background-color: #ecfdf5;
-      color: var(--success);
-      border: 1px solid #a7f3d0;
-      border-radius: 8px;
-      padding: 8px 12px;
-      font-size: 0.85rem;
+      font-size: 18px;
       font-weight: bold;
-      text-decoration: none;
+      padding: 15px 12px;
+      border-radius: 14px;
       cursor: pointer;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.35);
+    }
+    .factory-btn.f2 {
+      background: #0d9488;
+      box-shadow: 0 4px 12px rgba(13, 148, 136, 0.35);
+    }
+    .factory-btn.active {
+      outline: 3px solid #facc15;
     }
 
-    .download-btn:active {
-      background-color: #d1fae5;
+    .file-list-box {
+      margin-top: 14px;
+      background: #0f172a;
+      border: 1px solid #475569;
+      border-radius: 14px;
+      max-height: 42vh;
+      overflow-y: auto;
+      text-align: left;
+      padding: 6px 8px;
+      display: none;
     }
-
-    .submit-btn {
+    .file-item-btn {
       width: 100%;
-      background-color: var(--primary);
-      color: #fff;
+      background: transparent;
       border: none;
-      border-radius: 8px;
-      padding: 14px;
-      font-size: 1rem;
-      font-weight: bold;
+      border-bottom: 1px solid #1e293b;
+      color: #f8fafc;
+      padding: 12px 10px;
+      font-size: 15px;
+      font-weight: 500;
+      line-height: 1.4;
+      text-align: left;
       cursor: pointer;
-      margin-top: 6px;
-    }
-
-    .submit-btn:active {
-      opacity: 0.9;
-    }
-
-    /* 一覧表示エリア */
-    .list-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 12px;
+      gap: 10px;
     }
-
-    .list-header h2 {
-      font-size: 1.1rem;
-    }
-
-    .count-badge {
-      background: #e5e7eb;
-      padding: 2px 10px;
-      border-radius: 999px;
-      font-size: 0.85rem;
+    .file-item-btn:last-child { border-bottom: none; }
+    .file-item-btn:active { background: #334155; }
+    .file-tag {
+      font-size: 11px;
       font-weight: bold;
-    }
-
-    .record-list {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .record-card {
-      background: var(--card);
-      border-radius: 12px;
-      padding: 14px;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-      border-left: 4px solid var(--danger);
-    }
-
-    .record-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 8px;
-      margin-bottom: 8px;
-    }
-
-    .record-location {
-      font-weight: bold;
-      font-size: 1.05rem;
-      color: #111827;
-    }
-
-    .record-date {
-      font-size: 0.75rem;
-      color: #6b7280;
-    }
-
-    .delete-btn {
-      background: #fee2e2;
-      color: var(--danger);
-      border: none;
-      border-radius: 6px;
-      padding: 4px 10px;
-      font-size: 0.8rem;
-      font-weight: bold;
-      cursor: pointer;
+      background: #334155;
+      color: #38bdf8;
+      padding: 3px 8px;
+      border-radius: 8px;
       flex-shrink: 0;
     }
 
-    .record-content {
-      font-size: 0.95rem;
-      white-space: pre-wrap;
-      margin-bottom: 10px;
-      color: #374151;
-    }
-
-    /* 画像全体が見切れないように表示 */
-    .record-photo {
-      width: 100%;
-      height: auto;
-      max-height: 420px;
-      object-fit: contain;
-      border-radius: 8px;
-      border: 1px solid #e5e7eb;
-      background: #f9fafb;
+    .upload-btn {
       display: block;
+      width: 100%;
+      background: #2563eb;
+      color: #fff;
+      font-size: 17px;
+      font-weight: bold;
+      padding: 15px 20px;
+      border-radius: 14px;
+      cursor: pointer;
+      margin-top: 16px;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
+    }
+    #file-input { display: none; }
+
+    #workspace {
+      display: none;
+      flex-direction: column;
+      height: 100%;
+      width: 100%;
     }
 
-    .card-footer-actions {
+    /* 上部ツールバー（中央寄せ・コンパクト幅） */
+    .top-bar {
       display: flex;
-      justify-content: flex-end;
-      margin-top: 10px;
+      justify-content: center;
+      padding: 8px 12px;
+      background: #0f172a;
+      border-bottom: 1px solid #334155;
+      flex-shrink: 0;
+      z-index: 20;
+    }
+    .top-bar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      max-width: 400px;
+      margin: 0 auto;
+    }
+    .search-box {
+      display: flex;
+      flex: 1;
+      background: #1e293b;
+      border: 1px solid #475569;
+      border-radius: 8px;
+      overflow: hidden;
+      min-width: 0;
+    }
+    .search-box input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: #fff;
+      padding: 7px 9px;
+      font-size: 14px;
+      outline: none;
+      min-width: 0;
+    }
+    .search-box button {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 0 10px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .btn-auto-circle {
+      background: #b91c1c;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 0 8px;
+      height: 34px;
+      font-size: 11px;
+      font-weight: bold;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .hit-nav {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+    .hit-nav button {
+      background: #334155;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 5px 6px;
+      font-size: 11px;
     }
 
-    .empty-msg {
-      text-align: center;
-      color: #6b7280;
-      padding: 32px 0;
-      font-size: 0.95rem;
+    .viewer-area {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 8px;
+      touch-action: none;
+    }
+    .canvas-wrapper {
+      position: relative;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      background: #fff;
+      transform-origin: center center;
+    }
+    canvas { display: block; }
+    #overlay-canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      cursor: pointer;
+    }
+
+    .zoom-controls {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 15;
+    }
+    .zoom-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      background: rgba(15, 23, 42, 0.9);
+      color: #fff;
+      font-size: 18px;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+    .zoom-reset {
+      font-size: 11px;
+      height: 26px;
+    }
+
+    /* 下部ツールバー（中央寄せ・コンパクト幅） */
+    .bottom-bar {
+      display: flex;
+      justify-content: center;
+      padding: 8px 12px;
+      background: #0f172a;
+      border-top: 1px solid #334155;
+      flex-shrink: 0;
+      z-index: 20;
+    }
+    .bottom-bar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      width: 100%;
+      max-width: 400px;
+      margin: 0 auto;
+      flex-wrap: nowrap;
+    }
+    .page-controls {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .btn {
+      background: #334155;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 8px;
+      font-size: 11px;
+      font-weight: bold;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn:disabled { opacity: 0.4; }
+    .btn-count {
+      background: #0284c7;
+    }
+    .btn-gh {
+      background: #7c3aed;
+    }
+    .btn-save {
+      background: #16a34a;
+    }
+
+    #action-modal {
+      display: none;
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 28px);
+      max-width: 420px;
+      z-index: 100;
+    }
+    #action-modal.pos-bottom { bottom: 68px; top: auto; }
+    #action-modal.pos-top { top: 64px; bottom: auto; }
+
+    .modal-card {
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 2px solid #38bdf8;
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .modal-target-text {
+      font-family: monospace;
+      font-size: 15px;
+      font-weight: bold;
+      color: #38bdf8;
+      background: #1e293b;
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+    .btn-close-x {
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      font-size: 20px;
+      padding: 2px 8px;
+      cursor: pointer;
+    }
+    .modal-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .row-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .btn-circle {
+      flex: 1;
+      background: #dc2626;
+      color: #fff;
+      font-size: 15px;
+      padding: 10px;
+    }
+    .btn-clear {
+      background: #475569;
+      font-size: 13px;
+      padding: 10px 12px;
+    }
+    .edit-group {
+      display: flex;
+      gap: 8px;
+    }
+    .edit-group input {
+      flex: 1;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #1e293b;
+      color: #fff;
+      font-size: 16px;
+      min-width: 0;
+    }
+    .btn-update {
+      background: #2563eb;
+      padding: 9px 16px;
+    }
+
+    #count-modal, #gh-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .count-card {
+      background: #0f172a;
+      border: 1px solid #475569;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 480px;
+      max-height: 85vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7);
+    }
+    .count-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      border-bottom: 1px solid #334155;
+      font-weight: bold;
+      font-size: 16px;
+    }
+    .count-body {
+      padding: 14px 16px;
+      overflow-y: auto;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    .type-block {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+    .type-title {
+      font-weight: bold;
+      color: #38bdf8;
+      font-size: 14px;
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+    .year-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 2px 6px;
+      border-bottom: 1px dashed #334155;
+    }
+    .year-row:last-child { border-bottom: none; }
+    .count-footer {
+      display: flex;
+      gap: 8px;
+      padding: 12px 16px;
+      border-top: 1px solid #334155;
+      background: #0f172a;
+    }
+    .field-group {
+      margin-bottom: 12px;
+      text-align: left;
+    }
+    .field-group label {
+      display: block;
+      font-size: 12px;
+      color: #cbd5e1;
+      margin-bottom: 4px;
+    }
+    .field-group input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #1e293b;
+      color: #fff;
+      font-size: 15px;
     }
   </style>
 </head>
 <body>
 
-<div class="container">
-  <h1>不良内容 記録フォーム</h1>
+  <div id="upload-screen">
+    <div class="upload-card">
+      <div class="upload-icon">📄</div>
+      <h2 class="upload-title">消火器点検 PDF 選択</h2>
+      <p class="upload-desc">
+        1工場側・2工場側の帳票を選択するか、端末/ドライブから開きます
+      </p>
 
-  <!-- 入力フォーム -->
-  <div class="form-card">
-    <form id="defectForm">
-      <div class="form-group">
-        <label for="locationInput">場所</label>
-        <input type="text" id="locationInput" placeholder="例：1階 廊下・北側階段" required>
+      <div class="factory-btn-row">
+        <button class="factory-btn" id="btn-factory-1">1工場側</button>
+        <button class="factory-btn f2" id="btn-factory-2">2工場側</button>
       </div>
 
-      <div class="form-group">
-        <label for="contentInput">不良内容</label>
-        <textarea id="contentInput" placeholder="例：誘導灯のバッテリー点滅、壁面にひび割れあり" required></textarea>
+      <div class="file-list-box" id="factory-file-list"></div>
+
+      <div>
+        <label class="upload-btn" for="file-input">端末 / ドライブからPDFを開く</label>
+        <input type="file" id="file-input" accept="application/pdf" />
       </div>
-
-      <div class="form-group">
-        <label>写真撮影</label>
-        <div class="camera-area">
-          <label for="cameraInput" class="camera-btn">
-            <span class="camera-icon">📷</span>
-            <span>カメラを起動して撮影</span>
-          </label>
-          <input type="file" id="cameraInput" accept="image/*" capture="environment">
-        </div>
-
-        <div class="preview-wrapper" id="previewWrapper">
-          <img id="previewImage" src="" alt="プレビュー">
-          <button type="button" class="clear-photo-btn" id="clearPhotoBtn" title="写真を削除">✕</button>
-          <div class="preview-actions">
-            <button type="button" id="previewDownloadBtn" class="download-btn">
-              <span>📥</span>
-              <span>元画像をダウンロード</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <button type="submit" class="submit-btn">記録を追加する</button>
-    </form>
+    </div>
   </div>
 
-  <!-- 一覧表示 -->
-  <div class="list-header">
-    <h2>記録一覧</h2>
-    <span class="count-badge" id="recordCount">0件</span>
+  <div id="workspace">
+    <div class="top-bar">
+      <div class="top-bar-inner">
+        <div class="search-box">
+          <input type="search" id="search-input" placeholder="数字・文字を検索..." inputmode="decimal" />
+          <button id="search-btn">🔍</button>
+        </div>
+        <button class="btn-auto-circle" id="auto-circle-btn" title="検索ヒット箇所を一括赤丸">一括赤丸</button>
+        <div class="hit-nav" id="hit-nav" style="display: none;">
+          <span id="hit-counter">0/0</span>
+          <button id="prev-hit">▲</button>
+          <button id="next-hit">▼</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="viewer-area" id="viewer-area">
+      <div class="canvas-wrapper" id="canvas-wrapper">
+        <canvas id="pdf-canvas"></canvas>
+        <canvas id="overlay-canvas"></canvas>
+      </div>
+
+      <div class="zoom-controls">
+        <button class="zoom-btn" id="zoom-in" title="拡大">＋</button>
+        <button class="zoom-btn zoom-reset" id="zoom-reset" title="倍率リセット">100%</button>
+        <button class="zoom-btn" id="zoom-out" title="縮小">－</button>
+      </div>
+    </div>
+
+    <div class="bottom-bar">
+      <div class="bottom-bar-inner">
+        <div class="page-controls">
+          <button class="btn" id="prev-page">◀</button>
+          <span id="page-indicator" style="font-size: 11px; min-width: 38px; text-align: center;">1/1</span>
+          <button class="btn" id="next-page">▶</button>
+        </div>
+        <button class="btn btn-count" id="count-btn">📊 本数</button>
+        <button class="btn btn-gh" id="gh-push-btn">📤 GitHub</button>
+        <button class="btn btn-save" id="save-btn">💾 保存</button>
+      </div>
+    </div>
   </div>
 
-  <div class="record-list" id="recordList"></div>
-</div>
+  <div id="action-modal" class="pos-bottom">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-target-text" id="modal-target-text"></div>
+        <button class="btn-close-x" id="close-modal-btn">✕</button>
+      </div>
+      <div class="modal-actions">
+        <div class="row-actions">
+          <button class="btn btn-circle" id="mark-ok-btn">⭕ 異常なし（赤丸）</button>
+          <button class="btn btn-clear" id="remove-mark-btn">解除</button>
+        </div>
+        <div class="edit-group">
+          <input type="text" id="replace-input" placeholder="修正後の文字・数字" />
+          <button class="btn btn-update" id="apply-edit-btn">変更</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
-<script>
-  const STORAGE_KEY = 'defect_records_v3';
-  let currentThumbDataUrl = '';
-  let currentOriginalDataUrl = '';
-  let currentOriginalExt = 'jpg';
+  <div id="count-modal">
+    <div class="count-card">
+      <div class="count-header">
+        <span>📊 種類・年数別 本数集計（3枚目〜）</span>
+        <button class="btn-close-x" id="close-count-btn">✕</button>
+      </div>
+      <div class="count-body" id="count-body"></div>
+      <div class="count-footer">
+        <button class="btn" style="flex: 1; background: #2563eb;" id="copy-count-btn">📋 結果をコピー</button>
+        <button class="btn" id="close-count-btn-2">閉じる</button>
+      </div>
+    </div>
+  </div>
 
-  const form = document.getElementById('defectForm');
-  const locationInput = document.getElementById('locationInput');
-  const contentInput = document.getElementById('contentInput');
-  const cameraInput = document.getElementById('cameraInput');
-  const previewWrapper = document.getElementById('previewWrapper');
-  const previewImage = document.getElementById('previewImage');
-  const previewDownloadBtn = document.getElementById('previewDownloadBtn');
-  const clearPhotoBtn = document.getElementById('clearPhotoBtn');
-  const recordList = document.getElementById('recordList');
-  const recordCount = document.getElementById('recordCount');
+  <div id="gh-modal">
+    <div class="count-card">
+      <div class="count-header">
+        <span>📤 GitHubリポジトリのPDFを更新</span>
+        <button class="btn-close-x" id="close-gh-btn">✕</button>
+      </div>
+      <div class="count-body">
+        <div class="field-group">
+          <label for="gh-owner">GitHub ユーザー名 / Owner</label>
+          <input type="text" id="gh-owner" placeholder="例: oozora12326-hash" />
+        </div>
+        <div class="field-group">
+          <label for="gh-repo">リポジトリ名 / Repo</label>
+          <input type="text" id="gh-repo" placeholder="例: syoukaki" />
+        </div>
+        <div class="field-group">
+          <label for="gh-path">保存先パス（リポジトリ内）</label>
+          <input type="text" id="gh-path" placeholder="例: 消火器具エコセンター.pdf" />
+        </div>
+        <div class="field-group">
+          <label for="gh-token">Fine-grained Token（Contents: Read and write）</label>
+          <input type="password" id="gh-token" placeholder="github_pat_..." autocomplete="off" />
+        </div>
+        <p style="font-size:11px; color:#94a3b8; margin:0;">
+          ※トークンはこのタブを閉じるまで（sessionStorage）のみ保持され、コード内には保存されません。
+        </p>
+      </div>
+      <div class="count-footer">
+        <button class="btn" style="flex: 1; background: #7c3aed;" id="exec-gh-push-btn">🚀 リポジトリに書き込む</button>
+        <button class="btn" id="close-gh-btn-2">キャンセル</button>
+      </div>
+    </div>
+  </div>
 
-  document.addEventListener('DOMContentLoaded', renderRecords);
+  <script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
-  function sanitizeFileName(str) {
-    return (str || '不良箇所')
-      .replace(/[\\/:*?"<>|\s]+/g, '_')
-      .slice(0, 30);
-  }
+    const FACTORY_1_FILES = [
+      '消火器具エコセンター.pdf',
+      '消火器具プレス工場.pdf',
+      '消火器具ボデー工場.pdf',
+      '消火器具監査工場.pdf',
+      '消火器具監査工場周辺.pdf',
+      '消火器具事務所棟他.pdf',
+      '消火器具樹脂成形工場.pdf',
+      '消火器具樹脂塗装工場.pdf',
+      '消火器具組立工場.pdf',
+      '消火器具第１エネルギーセンター.pdf',
+      '消火器具第２エネルギーセンター.pdf',
+      '消火器具塗装工場.pdf',
+      '消火器具塗装工場２Ｆ.pdf',
+      '消火器具塗装工場メザニンＦ.pdf',
+      '消火器具排水処理場.pdf',
+      '消火器具搬送ブリッジ.pdf',
+      '消火器具部品塗装工場.pdf'
+    ];
 
-  function getTimestampParts(date = new Date()) {
-    const yyyy = date.getFullYear();
-    const mm = String(date.getMonth() + 1).padStart(2, '0');
-    const dd = String(date.getDate()).padStart(2, '0');
-    const hh = String(date.getHours()).padStart(2, '0');
-    const min = String(date.getMinutes()).padStart(2, '0');
-    return {
-      display: `${yyyy}/${mm}/${dd} ${hh}:${min}`,
-      file: `${yyyy}${mm}${dd}_${hh}${min}`
-    };
-  }
+    const FACTORY_2_FILES = [
+      '消火器具更衣室・完成車ヤード・シャワーテスター他周辺.pdf',
+      '消火器具事務所・食堂棟.pdf',
+      '消火器具樹脂外板工場 第２ステップ.pdf',
+      '消火器具樹脂外板工場.pdf',
+      '消火器具第２ボデー工場.pdf',
+      '消火器具第２組立工場 中２階.pdf',
+      '消火器具第２組立工場.pdf',
+      '消火器具第２塗装工場 メザニン階.pdf',
+      '消火器具第２塗装工場 モニター階.pdf',
+      '消火器具第２塗装工場.pdf'
+    ];
 
-  // Data URL を Blob に変換して安全にダウンロードさせる
-  function triggerDownload(dataUrl, fileName) {
-    if (!dataUrl) {
-      alert('ダウンロードできる画像データがありません。');
-      return;
+    let originalPdfBytes = null;
+    let originalFileName = 'checked.pdf';
+    let loadedRepoPath = '';
+    let pdfDoc = null;
+    let currentPage = 1;
+    let totalPages = 0;
+
+    let allTextItems = [];
+    let searchHits = [];
+    let currentHitIndex = -1;
+
+    const annotations = new Map();
+    let activeItemId = null;
+    let currentViewport = null;
+
+    let zoomScale = 1.0;
+    let panX = 0;
+    let panY = 0;
+
+    let lastCountPlainText = '';
+
+    const fileInput = document.getElementById('file-input');
+    const pdfCanvas = document.getElementById('pdf-canvas');
+    const overlayCanvas = document.getElementById('overlay-canvas');
+    const canvasWrapper = document.getElementById('canvas-wrapper');
+    const viewerArea = document.getElementById('viewer-area');
+    const pdfCtx = pdfCanvas.getContext('2d');
+    const overlayCtx = overlayCanvas.getContext('2d');
+    const fileListBox = document.getElementById('factory-file-list');
+
+    document.getElementById('btn-factory-1').addEventListener('click', () => {
+      renderFactoryList('1工場', FACTORY_1_FILES, 'btn-factory-1');
+    });
+    document.getElementById('btn-factory-2').addEventListener('click', () => {
+      renderFactoryList('2工場', FACTORY_2_FILES, 'btn-factory-2');
+    });
+
+    function renderFactoryList(folderLabel, files, activeBtnId) {
+      document.getElementById('btn-factory-1').classList.toggle('active', activeBtnId === 'btn-factory-1');
+      document.getElementById('btn-factory-2').classList.toggle('active', activeBtnId === 'btn-factory-2');
+
+      fileListBox.style.display = 'block';
+      fileListBox.innerHTML = '';
+
+      files.forEach((fname) => {
+        const btn = document.createElement('button');
+        btn.className = 'file-item-btn';
+        btn.innerHTML = `<span>${fname}</span><span class="file-tag">${folderLabel}</span>`;
+        btn.addEventListener('click', () => loadFromRepoOrPicker(folderLabel, fname));
+        fileListBox.appendChild(btn);
+      });
     }
 
-    try {
-      const parts = dataUrl.split(',');
-      const mimeMatch = parts[0].match(/:(.*?);/);
-      const mime = mimeMatch ? mimeMatch[1] : 'image/jpeg';
-      const binary = atob(parts[1]);
-      const len = binary.length;
-      const u8arr = new Uint8Array(len);
+    async function loadFromRepoOrPicker(folderLabel, fname) {
+      const rootPath = `${fname}`;
+      const subPath = `pdfs/${folderLabel}/${fname}`;
 
-      for (let i = 0; i < len; i++) {
-        u8arr[i] = binary.charCodeAt(i);
+      for (const relPath of [rootPath, subPath]) {
+        try {
+          const encoded = relPath.split('/').map(encodeURIComponent).join('/');
+          const res = await fetch(`./${encoded}`);
+          if (res.ok) {
+            const buf = await res.arrayBuffer();
+            loadedRepoPath = relPath;
+            await initializePdfFromBuffer(buf, fname);
+            return;
+          }
+        } catch (_) {}
       }
 
-      const blob = new Blob([u8arr], { type: mime });
-      const blobUrl = URL.createObjectURL(blob);
-
-      const link = document.createElement('a');
-      link.href = blobUrl;
-      link.download = fileName;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-
-      setTimeout(() => URL.revokeObjectURL(blobUrl), 3000);
-    } catch (err) {
-      // フォールバック：別タブで開く
-      window.open(dataUrl, '_blank');
+      loadedRepoPath = fname;
+      originalFileName = fname.replace(/\.pdf$/i, '') + '_済.pdf';
+      fileInput.click();
     }
-  }
 
-  // プレビュー側のダウンロードボタン
-  previewDownloadBtn.addEventListener('click', () => {
-    const locPart = sanitizeFileName(locationInput.value.trim());
-    const stamp = getTimestampParts().file;
-    triggerDownload(currentOriginalDataUrl || currentThumbDataUrl, `${locPart}_${stamp}.${currentOriginalExt}`);
-  });
+    fileInput.addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (!loadedRepoPath) loadedRepoPath = file.name;
+      originalFileName = file.name.replace(/\.pdf$/i, '') + '_済.pdf';
+      const arrayBuffer = await file.arrayBuffer();
+      await initializePdfFromBuffer(arrayBuffer, originalFileName);
+    });
 
-  // 一覧側のダウンロードボタン（イベント委譲）
-  recordList.addEventListener('click', (e) => {
-    const btn = e.target.closest('.js-download-record');
-    if (!btn) return;
-    const id = Number(btn.dataset.id);
-    const records = getRecords();
-    const target = records.find(item => item.id === id);
-    if (!target) return;
+    async function initializePdfFromBuffer(arrayBuffer, outName) {
+      originalFileName = outName.endsWith('_済.pdf') ? outName : outName.replace(/\.pdf$/i, '') + '_済.pdf';
+      originalPdfBytes = new Uint8Array(arrayBuffer);
+      annotations.clear();
+      searchHits = [];
+      currentHitIndex = -1;
+      closeModal();
 
-    const src = target.originalPhoto || target.photo;
-    const fileName = target.fileName || '不良箇所_画像.jpg';
-    triggerDownload(src, fileName);
-  });
+      pdfDoc = await pdfjsLib.getDocument({ data: originalPdfBytes.slice() }).promise;
+      totalPages = pdfDoc.numPages;
 
-  // カメラ撮影時の処理
-  cameraInput.addEventListener('change', (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
+      await extractAllTextCoordinates();
 
-    const mimeExtMap = {
-      'image/jpeg': 'jpg',
-      'image/png': 'png',
-      'image/webp': 'webp',
-      'image/heic': 'heic',
-      'image/heif': 'heif'
-    };
-    const nameExt = file.name && file.name.includes('.')
-      ? file.name.split('.').pop().toLowerCase()
-      : '';
-    currentOriginalExt = mimeExtMap[file.type] || nameExt || 'jpg';
+      document.getElementById('upload-screen').style.display = 'none';
+      document.getElementById('workspace').style.display = 'flex';
+      currentPage = 1;
+      resetZoomPan();
+      await renderPage(currentPage);
+    }
 
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      currentOriginalDataUrl = event.target.result;
+    async function extractAllTextCoordinates() {
+      allTextItems = [];
+      let idCounter = 0;
 
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        const MAX_SIZE = 1024;
-        let width = img.width;
-        let height = img.height;
+      for (let p = 1; p <= totalPages; p++) {
+        const page = await pdfDoc.getPage(p);
+        const textContent = await page.getTextContent();
 
-        if (width > height && width > MAX_SIZE) {
-          height *= MAX_SIZE / width;
-          width = MAX_SIZE;
-        } else if (height > MAX_SIZE) {
-          width *= MAX_SIZE / height;
-          height = MAX_SIZE;
+        for (const item of textContent.items) {
+          const str = item.str.trim();
+          if (!str) continue;
+
+          const tx = item.transform;
+          const fontSize = Math.hypot(tx[0], tx[1]);
+          const x = tx[4];
+          const y = tx[5];
+          const width = item.width;
+          const height = item.height || fontSize;
+
+          allTextItems.push({
+            id: `item_${idCounter++}`,
+            pageNum: p,
+            str: item.str,
+            x,
+            y,
+            width,
+            height,
+            fontSize
+          });
         }
+      }
+    }
 
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, width, height);
+    async function buildModifiedPdfBytes() {
+      const { PDFDocument, rgb } = PDFLib;
+      const pdfLibDoc = await PDFDocument.load(originalPdfBytes);
+      pdfLibDoc.registerFontkit(fontkit);
 
-        currentThumbDataUrl = canvas.toDataURL('image/jpeg', 0.72);
-        previewImage.src = currentThumbDataUrl;
-        previewWrapper.style.display = 'block';
-      };
-      img.src = currentOriginalDataUrl;
-    };
-    reader.readAsDataURL(file);
-  });
+      let customFont = null;
+      const hasNonAscii = Array.from(annotations.values()).some(
+        a => a.type === 'replace' && /[^\x00-\x7F]/.test(a.newText)
+      );
+      if (hasNonAscii) {
+        const fontBytes = await fetch(
+          'https://cdn.jsdelivr.net/gh/googlefonts/noto-cjk@main/Sans/OTF/Japanese/NotoSansCJKjp-Regular.otf'
+        ).then(res => res.arrayBuffer());
+        customFont = await pdfLibDoc.embedFont(fontBytes);
+      } else {
+        customFont = await pdfLibDoc.embedFont(PDFLib.StandardFonts.HelveticaBold);
+      }
 
-  function clearPhotoState() {
-    currentThumbDataUrl = '';
-    currentOriginalDataUrl = '';
-    currentOriginalExt = 'jpg';
-    cameraInput.value = '';
-    previewImage.src = '';
-    previewWrapper.style.display = 'none';
-  }
+      const pages = pdfLibDoc.getPages();
 
-  clearPhotoBtn.addEventListener('click', clearPhotoState);
+      for (const [itemId, ann] of annotations.entries()) {
+        const item = allTextItems.find(it => it.id === itemId);
+        if (!item) continue;
+        const page = pages[item.pageNum - 1];
 
-  // フォーム送信
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
+        if (ann.type === 'circle') {
+          page.drawEllipse({
+            x: item.x + item.width / 2,
+            y: item.y + item.height * 0.35,
+            xScale: Math.max(item.width / 2 + 2.5, 6),
+            yScale: Math.max(item.height * 0.52, 4.5),
+            borderColor: rgb(0.86, 0.15, 0.15),
+            borderWidth: 1.0
+          });
+        } else if (ann.type === 'replace') {
+          page.drawRectangle({
+            x: item.x - 1,
+            y: item.y - 2,
+            width: item.width + 8,
+            height: item.height + 3,
+            color: rgb(1, 1, 1)
+          });
+          page.drawText(ann.newText, {
+            x: item.x,
+            y: item.y,
+            size: item.fontSize || 11,
+            font: customFont,
+            color: rgb(0.86, 0.15, 0.15)
+          });
+        }
+      }
 
-    const location = locationInput.value.trim();
-    const content = contentInput.value.trim();
-    if (!location || !content) return;
+      return await pdfLibDoc.save();
+    }
 
-    const stamp = getTimestampParts();
-    const newRecord = {
-      id: Date.now(),
-      location,
-      content,
-      photo: currentThumbDataUrl,
-      originalPhoto: currentOriginalDataUrl,
-      fileName: `${sanitizeFileName(location)}_${stamp.file}.${currentOriginalExt}`,
-      createdAt: stamp.display
-    };
+    function uint8ToBase64(u8) {
+      let binary = '';
+      const chunk = 0x8000;
+      for (let i = 0; i < u8.length; i += chunk) {
+        binary += String.fromCharCode.apply(null, u8.subarray(i, i + chunk));
+      }
+      return btoa(binary);
+    }
 
-    const records = getRecords();
-    records.unshift(newRecord);
+    document.getElementById('gh-push-btn').addEventListener('click', () => {
+      const pathParts = location.pathname.split('/').filter(Boolean);
+      const guessedOwner = sessionStorage.getItem('gh_owner') || (location.hostname.endsWith('.github.io') ? location.hostname.replace('.github.io', '') : '');
+      const guessedRepo = sessionStorage.getItem('gh_repo') || (pathParts.length > 0 ? pathParts[0] : '');
+      const savedToken = sessionStorage.getItem('gh_token') || '';
 
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
-    } catch (err) {
-      newRecord.originalPhoto = '';
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
-        alert('端末の保存容量上限に近いため、一覧には軽量版のみ保存しました。元画像が必要な場合は撮影直後にダウンロードしてください。');
-      } catch (err2) {
-        alert('端末の保存容量がいっぱいです。不要な記録を削除してください。');
+      document.getElementById('gh-owner').value = guessedOwner;
+      document.getElementById('gh-repo').value = guessedRepo;
+      document.getElementById('gh-path').value = loadedRepoPath || originalFileName.replace(/_済\.pdf$/i, '.pdf');
+      document.getElementById('gh-token').value = savedToken;
+
+      document.getElementById('gh-modal').style.display = 'flex';
+    });
+
+    document.getElementById('close-gh-btn').addEventListener('click', () => {
+      document.getElementById('gh-modal').style.display = 'none';
+    });
+    document.getElementById('close-gh-btn-2').addEventListener('click', () => {
+      document.getElementById('gh-modal').style.display = 'none';
+    });
+
+    document.getElementById('exec-gh-push-btn').addEventListener('click', async () => {
+      const owner = document.getElementById('gh-owner').value.trim();
+      const repo = document.getElementById('gh-repo').value.trim();
+      const filePath = document.getElementById('gh-path').value.trim().replace(/^\/+/, '');
+      const token = document.getElementById('gh-token').value.trim();
+
+      if (!owner || !repo || !filePath || !token) {
+        alert('Owner、Repo、保存先パス、Tokenをすべて入力してください。');
         return;
       }
+
+      sessionStorage.setItem('gh_owner', owner);
+      sessionStorage.setItem('gh_repo', repo);
+      sessionStorage.setItem('gh_token', token);
+
+      const pushBtn = document.getElementById('exec-gh-push-btn');
+      pushBtn.textContent = '更新中...';
+      pushBtn.disabled = true;
+
+      try {
+        const modifiedBytes = await buildModifiedPdfBytes();
+        const base64Content = uint8ToBase64(modifiedBytes);
+        const encodedPath = filePath.split('/').map(encodeURIComponent).join('/');
+        const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodedPath}`;
+
+        const headers = {
+          'Authorization': `Bearer ${token}`,
+          'Accept': 'application/vnd.github+json',
+          'Content-Type': 'application/json'
+        };
+
+        let sha = null;
+        const getRes = await fetch(apiUrl, { headers });
+        if (getRes.ok) {
+          const existing = await getRes.json();
+          sha = existing.sha;
+        }
+
+        const body = {
+          message: `Update ${filePath} from app`,
+          content: base64Content
+        };
+        if (sha) body.sha = sha;
+
+        const putRes = await fetch(apiUrl, {
+          method: 'PUT',
+          headers,
+          body: JSON.stringify(body)
+        });
+
+        if (!putRes.ok) {
+          const errData = await putRes.json().catch(() => ({}));
+          throw new Error(errData.message || `HTTP ${putRes.status}`);
+        }
+
+        originalPdfBytes = new Uint8Array(modifiedBytes);
+        document.getElementById('gh-modal').style.display = 'none';
+        alert(`GitHubの「${filePath}」を更新しました！`);
+      } catch (err) {
+        alert('GitHub更新エラー: ' + err.message);
+      } finally {
+        pushBtn.textContent = '🚀 リポジトリに書き込む';
+        pushBtn.disabled = false;
+      }
+    });
+
+    document.getElementById('count-btn').addEventListener('click', () => {
+      const targetItems = allTextItems.filter(it => it.pageNum >= 3);
+      if (targetItems.length === 0) {
+        alert('3枚目以降のデータがありません。');
+        return;
+      }
+
+      const rowsByPage = new Map();
+      for (const it of targetItems) {
+        if (!rowsByPage.has(it.pageNum)) rowsByPage.set(it.pageNum, []);
+        const rows = rowsByPage.get(it.pageNum);
+        let matchedRow = rows.find(r => Math.abs(r.y - it.y) <= 5);
+        if (!matchedRow) {
+          matchedRow = { y: it.y, items: [] };
+          rows.push(matchedRow);
+        }
+        matchedRow.items.push(it);
+      }
+
+      const summary = new Map();
+      let grandTotal = 0;
+
+      for (const [, rows] of rowsByPage.entries()) {
+        for (const row of rows) {
+          const sorted = row.items.sort((a, b) => a.x - b.x);
+          const texts = sorted.map(s => s.str.trim());
+
+          const yearToken = texts.find(t => /^(19\d\d|20[0-3]\d)$/.test(t));
+          if (!yearToken) continue;
+
+          const typeToken = texts.find(t =>
+            /(ABC|CO2|蓄圧|加圧|粉末|泡|強化液|二酸化炭素|ハロゲン|水|消火器)/.test(t) &&
+            !/^(消火器|種\s*別|消火器一覧表)/.test(t)
+          );
+          if (!typeToken) continue;
+
+          const typeKey = typeToken.replace(/\s+/g, '');
+          const yearKey = yearToken;
+
+          if (!summary.has(typeKey)) {
+            summary.set(typeKey, { total: 0, years: new Map() });
+          }
+          const entry = summary.get(typeKey);
+          entry.total += 1;
+          entry.years.set(yearKey, (entry.years.get(yearKey) || 0) + 1);
+          grandTotal += 1;
+        }
+      }
+
+      const countBody = document.getElementById('count-body');
+      if (summary.size === 0) {
+        countBody.innerHTML = '<p style="color:#94a3b8;">3枚目以降の一覧表から種別・製造年を検出できませんでした。</p>';
+        lastCountPlainText = '';
+      } else {
+        let html = `<div style="margin-bottom:10px; font-weight:bold; color:#4ade80;">合計本数：${grandTotal} 本</div>`;
+        let plainLines = [`【消火器 本数集計（3枚目以降）】合計: ${grandTotal}本`];
+
+        const sortedTypes = Array.from(summary.entries()).sort((a, b) => b[1].total - a[1].total);
+        for (const [typeName, data] of sortedTypes) {
+          html += `<div class="type-block">`;
+          html += `<div class="type-title"><span>${typeName}</span><span>計 ${data.total} 本</span></div>`;
+          plainLines.push(`\n■ ${typeName}（計 ${data.total} 本）`);
+
+          const sortedYears = Array.from(data.years.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+          for (const [yr, cnt] of sortedYears) {
+            html += `<div class="year-row"><span>${yr}年</span><span>${cnt} 本</span></div>`;
+            plainLines.push(`  ${yr}年: ${cnt}本`);
+          }
+          html += `</div>`;
+        }
+
+        countBody.innerHTML = html;
+        lastCountPlainText = plainLines.join('\n');
+      }
+
+      document.getElementById('count-modal').style.display = 'flex';
+    });
+
+    document.getElementById('close-count-btn').addEventListener('click', () => {
+      document.getElementById('count-modal').style.display = 'none';
+    });
+    document.getElementById('close-count-btn-2').addEventListener('click', () => {
+      document.getElementById('count-modal').style.display = 'none';
+    });
+    document.getElementById('copy-count-btn').addEventListener('click', async () => {
+      if (!lastCountPlainText) return;
+      try {
+        await navigator.clipboard.writeText(lastCountPlainText);
+        alert('集計結果をコピーしました。');
+      } catch {
+        alert('コピーに失敗しました。');
+      }
+    });
+
+    function resetZoomPan() {
+      zoomScale = 1.0;
+      panX = 0;
+      panY = 0;
+      applyTransform();
+      document.getElementById('zoom-reset').textContent = '100%';
     }
 
-    locationInput.value = '';
-    contentInput.value = '';
-    clearPhotoState();
-    renderRecords();
-  });
-
-  function getRecords() {
-    const data = localStorage.getItem(STORAGE_KEY);
-    return data ? JSON.parse(data) : [];
-  }
-
-  function deleteRecord(id) {
-    if (!confirm('この記録を削除してもよろしいですか？')) return;
-    const records = getRecords().filter(item => item.id !== id);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
-    renderRecords();
-  }
-
-  function escapeHtml(str) {
-    return String(str).replace(/[&<>"']/g, (match) => ({
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      '"': '&quot;',
-      "'": '&#39;'
-    }[match]));
-  }
-
-  function renderRecords() {
-    const records = getRecords();
-    recordCount.textContent = `${records.length}件`;
-
-    if (records.length === 0) {
-      recordList.innerHTML = '<div class="empty-msg">まだ記録がありません。上のフォームから入力してください。</div>';
-      return;
+    function applyTransform() {
+      canvasWrapper.style.transform = `translate(${panX}px, ${panY}px) scale(${zoomScale})`;
     }
 
-    recordList.innerHTML = records.map(item => {
-      const hasPhoto = Boolean(item.originalPhoto || item.photo);
-      const downloadLabel = item.originalPhoto ? '元画像をダウンロード' : '画像をダウンロード';
+    async function renderPage(pageNum) {
+      const page = await pdfDoc.getPage(pageNum);
+      const availWidth = viewerArea.clientWidth - 16;
+      const availHeight = viewerArea.clientHeight - 16;
 
-      return `
-        <div class="record-card">
-          <div class="record-top">
-            <div>
-              <div class="record-location">${escapeHtml(item.location)}</div>
-              <div class="record-date">${escapeHtml(item.createdAt)}</div>
-            </div>
-            <button type="button" class="delete-btn" onclick="deleteRecord(${item.id})">削除</button>
-          </div>
-          <div class="record-content">${escapeHtml(item.content)}</div>
-          ${item.photo ? `<img class="record-photo" src="${item.photo}" alt="不良箇所写真">` : ''}
-          ${hasPhoto ? `
-            <div class="card-footer-actions">
-              <button type="button" class="download-btn js-download-record" data-id="${item.id}">
-                <span>📥</span>
-                <span>${downloadLabel}</span>
-              </button>
-            </div>
-          ` : ''}
-        </div>
-      `;
-    }).join('');
-  }
-</script>
+      const unscaledViewport = page.getViewport({ scale: 1 });
+      const baseScale = Math.min(availWidth / unscaledViewport.width, availHeight / unscaledViewport.height);
 
+      const qualityBoost = Math.max(2.5, (window.devicePixelRatio || 1) * 1.5) * Math.min(zoomScale, 3.0);
+      currentViewport = page.getViewport({ scale: baseScale });
+      const renderViewport = page.getViewport({ scale: baseScale * qualityBoost });
+
+      pdfCanvas.width = renderViewport.width;
+      pdfCanvas.height = renderViewport.height;
+      pdfCanvas.style.width = `${currentViewport.width}px`;
+      pdfCanvas.style.height = `${currentViewport.height}px`;
+
+      overlayCanvas.width = renderViewport.width;
+      overlayCanvas.height = renderViewport.height;
+      overlayCanvas.style.width = `${currentViewport.width}px`;
+      overlayCanvas.style.height = `${currentViewport.height}px`;
+
+      await page.render({ canvasContext: pdfCtx, viewport: renderViewport }).promise;
+
+      drawOverlay(qualityBoost);
+      updatePageControls();
+    }
+
+    function drawOverlay(qualityBoost = 2.5) {
+      overlayCtx.setTransform(qualityBoost, 0, 0, qualityBoost, 0, 0);
+      overlayCtx.clearRect(0, 0, currentViewport.width, currentViewport.height);
+
+      const pageItems = allTextItems.filter(it => it.pageNum === currentPage);
+
+      for (const item of pageItems) {
+        const rect = pdfRectToCanvasRect(item);
+
+        const hitIdx = searchHits.indexOf(item.id);
+        const isActive = (item.id === activeItemId);
+        if (hitIdx !== -1 || isActive) {
+          const isCurrent = (hitIdx === currentHitIndex) || isActive;
+          overlayCtx.fillStyle = isCurrent ? 'rgba(250, 204, 21, 0.45)' : 'rgba(56, 189, 248, 0.25)';
+          overlayCtx.fillRect(rect.left - 3, rect.top - 3, rect.width + 6, rect.height + 6);
+          if (isCurrent) {
+            overlayCtx.strokeStyle = '#eab308';
+            overlayCtx.lineWidth = 2.5;
+            overlayCtx.strokeRect(rect.left - 3, rect.top - 3, rect.width + 6, rect.height + 6);
+          }
+        }
+
+        const ann = annotations.get(item.id);
+        if (ann) {
+          if (ann.type === 'circle') {
+            overlayCtx.strokeStyle = '#dc2626';
+            overlayCtx.lineWidth = 1.3;
+            overlayCtx.beginPath();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+            const rx = Math.max(rect.width / 2 + 3, 6);
+            const ry = Math.max(rect.height * 0.52, 5.5);
+            overlayCtx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+            overlayCtx.stroke();
+          } else if (ann.type === 'replace') {
+            overlayCtx.fillStyle = '#ffffff';
+            overlayCtx.fillRect(rect.left - 2, rect.top - 2, rect.width + 12, rect.height + 4);
+            overlayCtx.fillStyle = '#dc2626';
+            overlayCtx.font = `bold ${rect.height * 0.95}px sans-serif`;
+            overlayCtx.textBaseline = 'bottom';
+            overlayCtx.fillText(ann.newText, rect.left, rect.top + rect.height);
+          }
+        }
+      }
+    }
+
+    function pdfRectToCanvasRect(item) {
+      const [x1, y1] = currentViewport.convertToViewportPoint(item.x, item.y);
+      const [x2, y2] = currentViewport.convertToViewportPoint(item.x + item.width, item.y + item.height);
+      return {
+        left: Math.min(x1, x2),
+        top: Math.min(y1, y2),
+        width: Math.abs(x2 - x1),
+        height: Math.abs(y2 - y1)
+      };
+    }
+
+    document.getElementById('zoom-in').addEventListener('click', async () => {
+      zoomScale = Math.min(3.5, Number((zoomScale + 0.4).toFixed(1)));
+      document.getElementById('zoom-reset').textContent = `${Math.round(zoomScale * 100)}%`;
+      applyTransform();
+      await renderPage(currentPage);
+    });
+
+    document.getElementById('zoom-out').addEventListener('click', async () => {
+      zoomScale = Math.max(1.0, Number((zoomScale - 0.4).toFixed(1)));
+      if (zoomScale === 1.0) { panX = 0; panY = 0; }
+      document.getElementById('zoom-reset').textContent = `${Math.round(zoomScale * 100)}%`;
+      applyTransform();
+      await renderPage(currentPage);
+    });
+
+    document.getElementById('zoom-reset').addEventListener('click', async () => {
+      resetZoomPan();
+      await renderPage(currentPage);
+    });
+
+    let isDragging = false;
+    let dragMoved = false;
+    let startX = 0, startY = 0;
+    let startPanX = 0, startPanY = 0;
+
+    viewerArea.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('.zoom-controls')) return;
+      isDragging = true;
+      dragMoved = false;
+      startX = e.clientX;
+      startY = e.clientY;
+      startPanX = panX;
+      startPanY = panY;
+    });
+
+    viewerArea.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (Math.hypot(dx, dy) > 8) dragMoved = true;
+
+      if (zoomScale > 1.0) {
+        panX = startPanX + dx;
+        panY = startPanY + dy;
+        applyTransform();
+      }
+    });
+
+    viewerArea.addEventListener('pointerup', async (e) => {
+      if (!isDragging) return;
+      isDragging = false;
+      const dx = e.clientX - startX;
+
+      if (zoomScale === 1.0 && Math.abs(dx) > 65) {
+        if (dx < 0 && currentPage < totalPages) {
+          closeModal();
+          currentPage++;
+          await renderPage(currentPage);
+          return;
+        } else if (dx > 0 && currentPage > 1) {
+          closeModal();
+          currentPage--;
+          await renderPage(currentPage);
+          return;
+        }
+      }
+
+      if (!dragMoved && e.target === overlayCanvas) {
+        handleCanvasTap(e.clientX, e.clientY);
+      }
+    });
+
+    document.getElementById('search-btn').addEventListener('click', executeSearch);
+    document.getElementById('search-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') executeSearch();
+    });
+
+    async function executeSearch() {
+      const query = document.getElementById('search-input').value.trim();
+      if (!query) return;
+
+      searchHits = allTextItems
+        .filter(item => item.str.includes(query))
+        .map(item => item.id);
+
+      const hitNav = document.getElementById('hit-nav');
+      if (searchHits.length === 0) {
+        hitNav.style.display = 'flex';
+        document.getElementById('hit-counter').textContent = '0件';
+        currentHitIndex = -1;
+        closeModal();
+        await renderPage(currentPage);
+        return;
+      }
+
+      hitNav.style.display = 'flex';
+      currentHitIndex = 0;
+      await focusHit(currentHitIndex);
+    }
+
+    document.getElementById('auto-circle-btn').addEventListener('click', async () => {
+      if (searchHits.length === 0) return;
+      for (const id of searchHits) {
+        annotations.set(id, { type: 'circle' });
+      }
+      closeModal();
+      await renderPage(currentPage);
+    });
+
+    async function focusHit(index) {
+      if (searchHits.length === 0) return;
+      currentHitIndex = (index + searchHits.length) % searchHits.length;
+      document.getElementById('hit-counter').textContent = `${currentHitIndex + 1}/${searchHits.length}`;
+
+      const targetId = searchHits[currentHitIndex];
+      const targetItem = allTextItems.find(it => it.id === targetId);
+      if (targetItem) {
+        if (targetItem.pageNum !== currentPage) {
+          currentPage = targetItem.pageNum;
+          await renderPage(currentPage);
+        } else {
+          await renderPage(currentPage);
+        }
+        openActionModal(targetItem);
+      }
+    }
+
+    document.getElementById('prev-hit').addEventListener('click', () => focusHit(currentHitIndex - 1));
+    document.getElementById('next-hit').addEventListener('click', () => focusHit(currentHitIndex + 1));
+
+    function handleCanvasTap(clientX, clientY) {
+      const rect = overlayCanvas.getBoundingClientRect();
+      const tapX = (clientX - rect.left) / zoomScale;
+      const tapY = (clientY - rect.top) / zoomScale;
+
+      const pageItems = allTextItems.filter(it => it.pageNum === currentPage);
+      let clickedItem = null;
+      for (const item of pageItems) {
+        const r = pdfRectToCanvasRect(item);
+        if (tapX >= r.left - 8 && tapX <= r.left + r.width + 8 &&
+            tapY >= r.top - 8 && tapY <= r.top + r.height + 8) {
+          clickedItem = item;
+          break;
+        }
+      }
+
+      if (clickedItem) {
+        openActionModal(clickedItem);
+      } else {
+        closeModal();
+      }
+    }
+
+    function openActionModal(item) {
+      activeItemId = item.id;
+      const ann = annotations.get(item.id);
+      document.getElementById('modal-target-text').textContent = `対象: 「${item.str}」`;
+      document.getElementById('replace-input').value = (ann && ann.type === 'replace') ? ann.newText : item.str;
+
+      const canvasRect = overlayCanvas.getBoundingClientRect();
+      const itemRect = pdfRectToCanvasRect(item);
+      const itemCenterScreenY = canvasRect.top + (itemRect.top + itemRect.height / 2) * zoomScale;
+
+      const modal = document.getElementById('action-modal');
+      modal.classList.remove('pos-top', 'pos-bottom');
+      modal.classList.add(itemCenterScreenY < window.innerHeight * 0.5 ? 'pos-bottom' : 'pos-top');
+      modal.style.display = 'block';
+    }
+
+    document.getElementById('mark-ok-btn').addEventListener('click', async () => {
+      if (activeItemId) {
+        annotations.set(activeItemId, { type: 'circle' });
+        closeModal();
+        if (searchHits.length > 1 && currentHitIndex !== -1) {
+          await focusHit(currentHitIndex + 1);
+        } else {
+          await renderPage(currentPage);
+        }
+      }
+    });
+
+    document.getElementById('apply-edit-btn').addEventListener('click', async () => {
+      const newText = document.getElementById('replace-input').value;
+      if (activeItemId && newText.trim() !== '') {
+        annotations.set(activeItemId, { type: 'replace', newText });
+        closeModal();
+        if (searchHits.length > 1 && currentHitIndex !== -1) {
+          await focusHit(currentHitIndex + 1);
+        } else {
+          await renderPage(currentPage);
+        }
+      }
+    });
+
+    document.getElementById('remove-mark-btn').addEventListener('click', async () => {
+      if (activeItemId) {
+        annotations.delete(activeItemId);
+        closeModal();
+        await renderPage(currentPage);
+      }
+    });
+
+    document.getElementById('close-modal-btn').addEventListener('click', async () => {
+      closeModal();
+      await renderPage(currentPage);
+    });
+
+    function closeModal() {
+      document.getElementById('action-modal').style.display = 'none';
+      activeItemId = null;
+    }
+
+    function updatePageControls() {
+      document.getElementById('page-indicator').textContent = `${currentPage}/${totalPages}`;
+      document.getElementById('prev-page').disabled = (currentPage <= 1);
+      document.getElementById('next-page').disabled = (currentPage >= totalPages);
+    }
+
+    document.getElementById('prev-page').addEventListener('click', async () => {
+      if (currentPage > 1) {
+        closeModal();
+        currentPage--;
+        await renderPage(currentPage);
+      }
+    });
+    document.getElementById('next-page').addEventListener('click', async () => {
+      if (currentPage < totalPages) {
+        closeModal();
+        currentPage++;
+        await renderPage(currentPage);
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      if (pdfDoc) renderPage(currentPage);
+    });
+
+    document.getElementById('save-btn').addEventListener('click', async () => {
+      const saveBtn = document.getElementById('save-btn');
+      saveBtn.textContent = '生成中...';
+      saveBtn.disabled = true;
+
+      try {
+        const modifiedPdfBytes = await buildModifiedPdfBytes();
+        const blob = new Blob([modifiedPdfBytes], { type: 'application/pdf' });
+        const url = URL.createObjectURL(blob);
+
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = originalFileName;
+        a.click();
+        URL.revokeObjectURL(url);
+      } catch (err) {
+        alert('PDF保存エラー: ' + err.message);
+      } finally {
+        saveBtn.textContent = '💾 保存';
+        saveBtn.disabled = false;
+      }
+    });
+  </script>
 </body>
 </html>
