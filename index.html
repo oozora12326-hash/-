@@ -2,1979 +2,875 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, user-scalable=yes, viewport-fit=cover" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="DKC赤入れ" />
-  <title>PDF製造番号・ワード検索＆赤入れビューア（スマホ・タブレット最適化版）</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PDF 照合・赤丸チェック</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
   <script src="https://unpkg.com/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js"></script>
-  <style>
-    :root {
-      --bg-app: #f1f5f9;
-      --bg-surface: #ffffff;
-      --border: #cbd5e1;
-      --text-main: #0f172a;
-      --text-muted: #475569;
-      --accent: #dc2626;
-      --accent-soft: #fef2f2;
-      --primary: #1d4ed8;
-    }
 
+  <style>
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
     }
-
     html, body {
       margin: 0;
       padding: 0;
-      background: var(--bg-app);
-      color: var(--text-main);
-      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
-      overscroll-behavior-x: none;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #1e293b;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+      color: #f8fafc;
     }
 
-    .toolbar {
-      position: sticky;
-      top: 0;
-      z-index: 100;
+    #upload-screen {
       display: flex;
       flex-direction: column;
-      gap: 6px;
-      padding: calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 8px calc(10px + env(safe-area-inset-left));
-      background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--border);
-      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
-    }
-
-    .toolbar-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .toolbar-search-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      width: 100%;
-    }
-
-    .toolbar input[type="text"],
-    .toolbar input[type="url"] {
-      height: 36px;
-      padding: 0 10px;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      font-size: 14px;
-      background: #fff;
-      color: var(--text-main);
-    }
-
-    .toolbar-search-row input#searchInput {
-      flex: 1 1 auto;
-      min-width: 160px;
-      height: 44px;
-      padding: 0 14px;
-      font-size: 17px;
-      font-weight: 700;
-      border: 2px solid var(--primary);
-      border-radius: 8px;
-    }
-
-    .toolbar-search-row .btn-search-main {
-      height: 44px;
-      padding: 0 18px;
-      font-size: 16px;
-      font-weight: 800;
-      border-radius: 8px;
-    }
-
-    .toolbar input#gasUrlInput {
-      width: 210px;
-      font-size: 12px;
-      color: var(--text-muted);
-    }
-
-    .btn {
-      height: 34px;
-      padding: 0 10px;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      background: #fff;
-      color: var(--text-main);
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 4px;
-      white-space: nowrap;
-    }
-
-    .btn:hover { background: #f8fafc; }
-    .btn:active { transform: translateY(1px); }
-
-    .btn-primary {
-      background: var(--primary);
-      border-color: var(--primary);
-      color: #fff;
-    }
-
-    .btn-primary:hover { background: #1e40af; }
-
-    .btn-danger-outline {
-      border-color: #fca5a5;
-      color: var(--accent);
-      background: #fff;
-    }
-
-    .btn-danger-outline:hover { background: var(--accent-soft); }
-
-    .status-pill {
-      font-size: 12px;
-      color: var(--text-muted);
-      padding: 4px 8px;
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 999px;
-      white-space: nowrap;
-    }
-
-    .status-pill.ok {
-      color: #166534;
-      background: #f0fdf4;
-      border-color: #bbf7d0;
-    }
-
-    .status-pill.warn {
-      color: #991b1b;
-      background: #fef2f2;
-      border-color: #fecaca;
-    }
-
-    .workspace {
-      width: 100%;
-      max-width: 100vw;
-      padding: 24px 8px 120px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 28px;
-      overflow-x: auto;
-    }
-
-    .empty-state {
-      margin-top: 32px;
-      padding: 32px 24px;
-      max-width: 520px;
-      width: 100%;
-      background: var(--bg-surface);
-      border: 2px dashed var(--border);
-      border-radius: 12px;
+      height: 100%;
+      padding: 24px;
       text-align: center;
-      color: var(--text-muted);
     }
-
-    .page-card {
-      position: relative;
-      background: #fff;
-      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
-      border: 1px solid #cbd5e1;
-      overflow: visible;
-      transform-origin: top center;
+    .upload-card {
+      background: #334155;
+      border: 2px dashed #64748b;
+      border-radius: 16px;
+      padding: 40px 24px;
+      width: 100%;
+      max-width: 440px;
     }
-
-    .page-label {
-      position: absolute;
-      top: -19px;
-      left: 2px;
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--text-muted);
-      line-height: 1.2;
-    }
-
-    .page-canvas {
-      display: block;
-    }
-
-    .overlay-layer {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-    }
-
-    .hit-box {
-      position: absolute;
-      border: 2px solid rgba(220, 38, 38, 0.85);
-      background: rgba(254, 240, 138, 0.35);
-      border-radius: 3px;
-      pointer-events: auto;
+    .upload-btn {
+      display: inline-block;
+      background: #2563eb;
+      color: #fff;
+      font-size: 18px;
+      font-weight: bold;
+      padding: 16px 28px;
+      border-radius: 12px;
       cursor: pointer;
+      margin-top: 16px;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
     }
+    #file-input { display: none; }
 
-    .hit-box.active {
-      border: 2.5px solid #dc2626;
-      background: rgba(248, 113, 113, 0.25);
-      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.22);
-    }
-
-    .anno-mark {
-      position: absolute;
-      pointer-events: auto;
-      cursor: pointer;
-      user-select: none;
-      line-height: 1.1;
-      white-space: nowrap;
-    }
-
-    /* セル内の文字を赤丸で囲むスタイル */
-    .anno-circle {
-      border: 2.5px solid #dc2626;
-      border-radius: 999px;
-      background: transparent;
-      box-sizing: border-box;
-      pointer-events: auto;
-      cursor: pointer;
-    }
-
-    .anno-text {
-      color: #dc2626;
-      font-weight: 800;
-      background: rgba(255, 255, 255, 0.88);
-      padding: 1px 4px;
-      border-radius: 3px;
-      border: 1px solid rgba(220, 38, 38, 0.35);
-    }
-
-    .quick-bar {
-      position: fixed;
-      z-index: 200;
+    #workspace {
       display: none;
+      flex-direction: column;
+      height: 100%;
+      width: 100%;
+    }
+
+    .top-bar {
+      display: flex;
       align-items: center;
       gap: 6px;
-      padding: 5px 8px;
-      background: #ffffff;
-      border: 2px solid #dc2626;
-      border-radius: 8px;
-      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.22);
+      padding: 8px 10px;
+      background: #0f172a;
+      border-bottom: 1px solid #334155;
+      height: 56px;
+      flex-shrink: 0;
+      z-index: 20;
     }
-
-    .quick-bar.visible {
+    .search-box {
       display: flex;
+      flex: 1;
+      background: #1e293b;
+      border: 1px solid #475569;
+      border-radius: 8px;
+      overflow: hidden;
     }
-
-    .quick-bar .btn-check {
-      height: 30px;
-      padding: 0 9px;
-      border: 1px solid #dc2626;
-      border-radius: 5px;
-      background: #fef2f2;
-      color: #dc2626;
-      font-weight: 800;
-      font-size: 13px;
+    .search-box input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: #fff;
+      padding: 8px 10px;
+      font-size: 16px;
+      outline: none;
+      min-width: 0;
+    }
+    .search-box button {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 0 12px;
+      font-size: 15px;
+      font-weight: bold;
       cursor: pointer;
+    }
+    .btn-auto-circle {
+      background: #b91c1c;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 0 10px;
+      height: 38px;
+      font-size: 12px;
+      font-weight: bold;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .hit-nav {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
       white-space: nowrap;
     }
-
-    .quick-bar .btn-check.is-checked {
-      background: #dc2626;
-      color: #ffffff;
-    }
-
-    .quick-bar input#replaceTextInput {
-      width: 140px;
-      height: 30px;
-      padding: 0 8px;
-      border: 1px solid #94a3b8;
-      border-radius: 5px;
+    .hit-nav button {
+      background: #334155;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 8px;
       font-size: 13px;
-      color: #dc2626;
-      font-weight: 700;
     }
 
-    .quick-bar .btn-mini-clear {
-      height: 30px;
-      padding: 0 7px;
-      border: 1px solid #cbd5e1;
-      border-radius: 5px;
-      background: #f8fafc;
-      color: #475569;
-      font-size: 12px;
+    /* PDF表示エリア（拡大時はドラッグパン可能・スクロールバー非表示） */
+    .viewer-area {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 8px;
+      touch-action: none;
+    }
+    .canvas-wrapper {
+      position: relative;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      background: #fff;
+      transform-origin: center center;
+    }
+    canvas { display: block; }
+    #overlay-canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
       cursor: pointer;
     }
 
-    .summary-modal-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 300;
-      background: rgba(15, 23, 42, 0.45);
-      display: none;
+    /* 拡大・縮小フローティングボタン */
+    .zoom-controls {
+      position: absolute;
+      right: 12px;
+      bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 15;
+    }
+    .zoom-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      background: rgba(15, 23, 42, 0.9);
+      color: #fff;
+      font-size: 18px;
+      font-weight: bold;
+      display: flex;
       align-items: center;
       justify-content: center;
-      padding: 16px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+    .zoom-reset {
+      font-size: 11px;
+      height: 28px;
     }
 
-    .summary-modal-backdrop.open {
-      display: flex;
-    }
-
-    .summary-modal {
-      width: 100%;
-      max-width: 720px;
-      max-height: 85vh;
-      background: #ffffff;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      box-shadow: 0 16px 40px rgba(15, 23, 42, 0.25);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-
-    .summary-header {
-      padding: 12px 16px;
-      border-bottom: 1px solid var(--border);
+    .bottom-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      padding: 8px 12px;
+      background: #0f172a;
+      border-top: 1px solid #334155;
+      height: 60px;
+      flex-shrink: 0;
+      gap: 8px;
+      z-index: 20;
+    }
+    .page-controls {
+      display: flex;
+      align-items: center;
       gap: 8px;
     }
-
-    .summary-header h2 {
-      margin: 0;
-      font-size: 16px;
-      font-weight: 800;
-    }
-
-    .summary-body {
-      padding: 14px 16px;
-      overflow: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    .summary-type-card {
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      overflow: hidden;
-      background: #fff;
-    }
-
-    .summary-type-title {
-      padding: 8px 12px;
-      background: #f8fafc;
-      border-bottom: 1px solid var(--border);
-      font-weight: 800;
-      font-size: 14px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .summary-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 13px;
-    }
-
-    .summary-table th,
-    .summary-table td {
-      padding: 7px 12px;
-      border-bottom: 1px solid #e2e8f0;
-      text-align: left;
-    }
-
-    .summary-table th {
-      background: #f1f5f9;
-      font-weight: 700;
-      color: var(--text-muted);
-    }
-
-    .summary-table td.num,
-    .summary-table th.num {
-      text-align: right;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .summary-table tr:last-child td {
-      border-bottom: none;
-      font-weight: 800;
-      background: #fffbeb;
-    }
-
-
     .btn {
-      transition: transform 0.08s ease, background-color 0.12s ease;
-      user-select: none;
-      -webkit-user-select: none;
+      background: #334155;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
     }
-    .btn:active {
-      transform: scale(0.96);
+    .btn:disabled { opacity: 0.4; }
+    .btn-save {
+      background: #16a34a;
+      padding: 10px 18px;
     }
-    .btn.is-active-mode {
-      background: #eff6ff;
-      border-color: var(--primary);
-      color: var(--primary);
-      font-weight: 800;
-    }
-    .page-nav-bar {
+
+    /* ヒット文字と被らない確認ダイアログ */
+    #action-modal {
+      display: none;
       position: fixed;
-      bottom: calc(12px + env(safe-area-inset-bottom));
       left: 50%;
       transform: translateX(-50%);
-      z-index: 150;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      max-width: calc(100vw - 24px);
-      padding: 6px 12px;
-      background: rgba(15, 23, 42, 0.92);
-      color: #ffffff;
-      border-radius: 999px;
-      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
+      width: calc(100% - 24px);
+      max-width: 420px;
+      z-index: 100;
     }
-    .page-nav-bar.visible {
+    #action-modal.pos-bottom { bottom: 68px; top: auto; }
+    #action-modal.pos-top { top: 64px; bottom: auto; }
+
+    .modal-card {
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 2px solid #38bdf8;
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+    }
+    .modal-header {
       display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
     }
-    .page-nav-bar .nav-btn {
-      height: 34px;
-      min-width: 44px;
-      padding: 0 12px;
+    .modal-target-text {
+      font-family: monospace;
+      font-size: 15px;
+      font-weight: bold;
+      color: #38bdf8;
+      background: #1e293b;
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+    .btn-close-x {
+      background: transparent;
       border: none;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.18);
-      color: #ffffff;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-    .page-nav-bar .nav-btn:active {
-      background: rgba(255, 255, 255, 0.3);
-      transform: scale(0.95);
-    }
-    .page-nav-bar .nav-info {
-      font-size: 13px;
-      font-weight: 700;
-      padding: 0 4px;
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-    }
-
-
-    .start-screen {
-      min-height: 100dvh;
-      padding: calc(28px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      background: var(--bg-app);
-    }
-    .start-card {
-      width: 100%;
-      max-width: 460px;
-      background: var(--bg-surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 28px 22px;
-      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
-      text-align: center;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-    .start-title {
-      margin: 0;
+      color: #94a3b8;
       font-size: 20px;
-      font-weight: 800;
-      color: var(--text-main);
+      padding: 2px 8px;
+      cursor: pointer;
     }
-    .start-desc {
-      margin: 0;
-      font-size: 13px;
-      color: var(--text-muted);
-      line-height: 1.6;
-    }
-    .start-dropzone {
-      border: 2px dashed #93c5fd;
-      background: #eff6ff;
-      border-radius: 12px;
-      padding: 28px 16px;
+    .modal-actions {
       display: flex;
       flex-direction: column;
-      align-items: center;
-      gap: 12px;
-      cursor: pointer;
-      transition: background-color 0.15s ease, border-color 0.15s ease;
+      gap: 8px;
     }
-    .start-dropzone.dragover {
-      background: #dbeafe;
-      border-color: var(--primary);
+    .row-actions {
+      display: flex;
+      gap: 8px;
     }
-    .btn-start-open {
-      height: 48px;
-      padding: 0 24px;
+    .btn-circle {
+      flex: 1;
+      background: #dc2626;
+      color: #fff;
+      font-size: 15px;
+      padding: 10px;
+    }
+    .btn-clear {
+      background: #475569;
+      font-size: 13px;
+      padding: 10px 12px;
+    }
+    .edit-group {
+      display: flex;
+      gap: 8px;
+    }
+    .edit-group input {
+      flex: 1;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #1e293b;
+      color: #fff;
       font-size: 16px;
-      font-weight: 800;
-      border-radius: 10px;
+      min-width: 0;
     }
-    .viewer-screen {
-      display: none;
-    }
-    .viewer-screen.active {
-      display: block;
-    }
-    .start-screen.hidden {
-      display: none;
-    }
-
-    @media print {
-      .toolbar, .quick-bar, .page-label, .empty-state {
-        display: none !important;
-      }
-      body, .workspace {
-        background: #fff !important;
-        padding: 0 !important;
-        gap: 0 !important;
-      }
-      .page-card {
-        box-shadow: none !important;
-        border: none !important;
-        page-break-after: always;
-        break-after: page;
-      }
-      .hit-box {
-        border: none !important;
-        background: transparent !important;
-        box-shadow: none !important;
-      }
+    .btn-update {
+      background: #2563eb;
+      padding: 9px 16px;
     }
   </style>
 </head>
 <body>
-  <section class="start-screen" id="startScreen" aria-label="PDF挿入画面">
-    <div class="start-card">
-      <h1 class="start-title">PDFを挿入</h1>
-      <p class="start-desc">PDFを選択すると、ページごとの表示・検索・保存ができる閲覧画面へ移動します。</p>
-      <div class="start-dropzone" id="startDropzone">
-        <button type="button" class="btn btn-primary btn-start-open" id="openPdfBtn">PDFを選択して開く</button>
-        <span style="font-size:12px; color:var(--text-muted);">またはここにPDFをドラッグ＆ドロップ</span>
+
+  <div id="upload-screen">
+    <div class="upload-card">
+      <div style="font-size: 40px; margin-bottom: 12px;">📄</div>
+      <h2 style="margin: 0 0 8px 0; font-size: 20px;">PDFファイルを選択</h2>
+      <p style="margin: 0; font-size: 14px; color: #cbd5e1;">
+        Googleドライブまたは端末内のPDFを読み込みます
+      </p>
+      <label class="upload-btn" for="file-input">ファイルを開く</label>
+      <input type="file" id="file-input" accept="application/pdf" />
+    </div>
+  </div>
+
+  <div id="workspace">
+    <div class="top-bar">
+      <div class="search-box">
+        <input type="search" id="search-input" placeholder="数字・文字を検索..." inputmode="decimal" />
+        <button id="search-btn">🔍</button>
       </div>
-      <input type="file" id="pdfFileInput" accept="application/pdf,.pdf" style="display:none;" />
-    </div>
-  </section>
-
-  <div class="viewer-screen" id="viewerScreen">
-  <div class="toolbar">
-    <div class="toolbar-row">
-      <button type="button" class="btn" id="backToStartBtn">← PDF変更</button>
-
-      <button type="button" class="btn" id="prevHitBtn">前へ</button>
-      <button type="button" class="btn" id="nextHitBtn">次へ</button>
-      <span class="status-pill" id="hitCounter">0 / 0</span>
-
-      <button type="button" class="btn" id="zoomOutBtn">－</button>
-      <span class="status-pill" id="zoomLabel">全体</span>
-      <button type="button" class="btn" id="zoomInBtn">＋</button>
-      <button type="button" class="btn" id="fitWidthBtn">全体表示</button>
-      <button type="button" class="btn is-active-mode" id="viewModeBtn">ページごと</button>
+      <button class="btn-auto-circle" id="auto-circle-btn" title="検索ヒット箇所を一括赤丸">一括赤丸</button>
+      <div class="hit-nav" id="hit-nav" style="display: none;">
+        <span id="hit-counter">0/0</span>
+        <button id="prev-hit">▲</button>
+        <button id="next-hit">▼</button>
+      </div>
     </div>
 
-    <div class="toolbar-row">
-      <button type="button" class="btn" id="restoreDriveBtn">ドライブ復元</button>
-      <button type="button" class="btn" id="saveDriveBtn">ドライブ保存</button>
-      <button type="button" class="btn" id="exportJsonBtn">JSON保存</button>
-      <button type="button" class="btn" id="exportPdfBtn">反映PDF保存</button>
-      <button type="button" class="btn" id="calcYearTypeBtn">年数本数算出</button>
-      <button type="button" class="btn btn-danger-outline" id="clearAllBtn">全消去</button>
+    <div class="viewer-area" id="viewer-area">
+      <div class="canvas-wrapper" id="canvas-wrapper">
+        <canvas id="pdf-canvas"></canvas>
+        <canvas id="overlay-canvas"></canvas>
+      </div>
 
-      <input type="url" id="gasUrlInput" placeholder="GAS WebアプリURL (DKC消火器)" />
-      <span class="status-pill" id="driveStatus">未連携</span>
+      <!-- 拡大・縮小ボタン -->
+      <div class="zoom-controls">
+        <button class="zoom-btn" id="zoom-in" title="拡大">＋</button>
+        <button class="zoom-btn zoom-reset" id="zoom-reset" title="倍率リセット">100%</button>
+        <button class="zoom-btn" id="zoom-out" title="縮小">－</button>
+      </div>
     </div>
 
-    <!-- 上部の最下部に配置する大きめの検索欄＆検索ボタン -->
-    <div class="toolbar-search-row">
-      <input type="text" id="searchInput" placeholder="製造番号・ワード検索..." autocomplete="off" />
-      <button type="button" class="btn btn-primary btn-search-main" id="searchBtn">検索</button>
+    <div class="bottom-bar">
+      <div class="page-controls">
+        <button class="btn" id="prev-page">◀ 前</button>
+        <span id="page-indicator" style="font-size: 14px; min-width: 60px; text-align: center;">1 / 1</span>
+        <button class="btn" id="next-page">次 ▶</button>
+      </div>
+      <button class="btn btn-save" id="save-btn">💾 保存</button>
     </div>
   </div>
 
-  <div class="quick-bar" id="quickActionBar" role="region" aria-label="赤入れ操作">
-    <button type="button" class="btn-check" id="toggleCheckBtn">◯ 赤丸囲み</button>
-    <input type="text" id="replaceTextInput" placeholder="変更後の文字..." autocomplete="off" />
-    <button type="button" class="btn-mini-clear" id="clearTargetAnnoBtn" title="この箇所の赤入れを削除">削除</button>
-  </div>
-
-  <div class="page-nav-bar" id="pageNavBar" role="navigation" aria-label="ページ切替">
-    <button type="button" class="nav-btn" id="prevPageBtn">＜ 前ページ</button>
-    <span class="nav-info" id="pageNavInfo">1 / 1</span>
-    <button type="button" class="nav-btn" id="nextPageBtn">次ページ ＞</button>
-  </div>
-
-  <div class="workspace" id="workspace">
-    <div class="empty-state" id="emptyState" style="display:none;"></div>
-  </div>
-
-  <div class="summary-modal-backdrop" id="summaryModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="summaryModalTitle">
-    <div class="summary-modal">
-      <div class="summary-header">
-        <h2 id="summaryModalTitle">消火器 種類別・製造年別 本数集計</h2>
-        <div style="display:flex; gap:6px;">
-          <button type="button" class="btn" id="copySummaryCsvBtn">CSVコピー</button>
-          <button type="button" class="btn" id="closeSummaryModalBtn">閉じる</button>
+  <div id="action-modal" class="pos-bottom">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-target-text" id="modal-target-text"></div>
+        <button class="btn-close-x" id="close-modal-btn">✕</button>
+      </div>
+      <div class="modal-actions">
+        <div class="row-actions">
+          <button class="btn btn-circle" id="mark-ok-btn">⭕ 異常なし（赤丸）</button>
+          <button class="btn btn-clear" id="remove-mark-btn">解除</button>
+        </div>
+        <div class="edit-group">
+          <input type="text" id="replace-input" placeholder="修正後の文字・数字" />
+          <button class="btn btn-update" id="apply-edit-btn">変更</button>
         </div>
       </div>
-      <div class="summary-body" id="summaryModalBody"></div>
     </div>
   </div>
-  </div><!-- /viewerScreen -->
 
   <script>
-    pdfjsLib.GlobalWorkerOptions.workerSrc =
-      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
-    const DEFAULT_GAS_URL_STORAGE_KEY = 'dkc_fire_ext_gas_url_v1';
-    const AUTO_SAVE_DEBOUNCE_MS = 1200;
+    let originalPdfBytes = null;
+    let originalFileName = 'checked.pdf';
+    let pdfDoc = null;
+    let currentPage = 1;
+    let totalPages = 0;
 
-    // 基準座標（scale = 1.0）で保持し、現在のrenderScaleを掛けて描画・拡大縮小する
-    const state = {
-      pdfBytes: null,
-      pdfDoc: null,
-      pdfFileName: '',
-      basePageSize: null, // { width, height } at scale 1.0
-      renderScale: 0.75,
-      isFitToScreen: true,
-      pageByPageMode: true,
-      currentPageIndex: 0,
-      pages: [], // { pageIndex, baseViewport, textItems, pageEl, canvasEl, overlayEl }
-      hits: [],  // { id, pageIndex, text, left, top, width, height, el }
-      activeHitIndex: -1,
-      selectedTarget: null, // { key, pageIndex, text, left, top, width, height }
-      annotations: {}, // key -> { key, pageIndex, checked, replaceText, left, top, width, height, text, updatedAt }
-      gasUrl: '',
-      autoSaveTimer: null,
-      isSyncing: false
-    };
+    let allTextItems = [];
+    let searchHits = [];
+    let currentHitIndex = -1;
 
-    const els = {
-      startScreen: document.getElementById('startScreen'),
-      viewerScreen: document.getElementById('viewerScreen'),
-      startDropzone: document.getElementById('startDropzone'),
-      backToStartBtn: document.getElementById('backToStartBtn'),
-      openPdfBtn: document.getElementById('openPdfBtn'),
-      pdfFileInput: document.getElementById('pdfFileInput'),
-      searchInput: document.getElementById('searchInput'),
-      searchBtn: document.getElementById('searchBtn'),
-      prevHitBtn: document.getElementById('prevHitBtn'),
-      nextHitBtn: document.getElementById('nextHitBtn'),
-      hitCounter: document.getElementById('hitCounter'),
-      zoomOutBtn: document.getElementById('zoomOutBtn'),
-      zoomInBtn: document.getElementById('zoomInBtn'),
-      fitWidthBtn: document.getElementById('fitWidthBtn'),
-      viewModeBtn: document.getElementById('viewModeBtn'),
-      pageNavBar: document.getElementById('pageNavBar'),
-      prevPageBtn: document.getElementById('prevPageBtn'),
-      nextPageBtn: document.getElementById('nextPageBtn'),
-      pageNavInfo: document.getElementById('pageNavInfo'),
-      zoomLabel: document.getElementById('zoomLabel'),
-      restoreDriveBtn: document.getElementById('restoreDriveBtn'),
-      saveDriveBtn: document.getElementById('saveDriveBtn'),
-      exportJsonBtn: document.getElementById('exportJsonBtn'),
-      exportPdfBtn: document.getElementById('exportPdfBtn'),
-      calcYearTypeBtn: document.getElementById('calcYearTypeBtn'),
-      clearAllBtn: document.getElementById('clearAllBtn'),
-      gasUrlInput: document.getElementById('gasUrlInput'),
-      driveStatus: document.getElementById('driveStatus'),
-      quickBar: document.getElementById('quickActionBar'),
-      toggleCheckBtn: document.getElementById('toggleCheckBtn'),
-      replaceTextInput: document.getElementById('replaceTextInput'),
-      clearTargetAnnoBtn: document.getElementById('clearTargetAnnoBtn'),
-      workspace: document.getElementById('workspace'),
-      emptyState: document.getElementById('emptyState'),
-      summaryModalBackdrop: document.getElementById('summaryModalBackdrop'),
-      summaryModalBody: document.getElementById('summaryModalBody'),
-      closeSummaryModalBtn: document.getElementById('closeSummaryModalBtn'),
-      copySummaryCsvBtn: document.getElementById('copySummaryCsvBtn')
-    };
+    const annotations = new Map();
+    let activeItemId = null;
+    let currentViewport = null;
 
-    let lastSummaryRows = [];
+    // ズーム・パン状態
+    let zoomScale = 1.0;
+    let panX = 0;
+    let panY = 0;
 
+    const fileInput = document.getElementById('file-input');
+    const pdfCanvas = document.getElementById('pdf-canvas');
+    const overlayCanvas = document.getElementById('overlay-canvas');
+    const canvasWrapper = document.getElementById('canvas-wrapper');
+    const viewerArea = document.getElementById('viewer-area');
+    const pdfCtx = pdfCanvas.getContext('2d');
+    const overlayCtx = overlayCanvas.getContext('2d');
 
-    function showStartScreen() {
-      hideQuickBar();
-      els.viewerScreen.classList.remove('active');
-      els.startScreen.classList.remove('hidden');
-      window.scrollTo({ left: 0, top: 0, behavior: 'auto' });
-    }
-
-    function showViewerScreen() {
-      els.startScreen.classList.add('hidden');
-      els.viewerScreen.classList.add('active');
-      window.scrollTo({ left: 0, top: 0, behavior: 'auto' });
-    }
-
-    function initGasUrl() {
-      const saved = localStorage.getItem(DEFAULT_GAS_URL_STORAGE_KEY) || '';
-      state.gasUrl = saved.trim();
-      els.gasUrlInput.value = state.gasUrl;
-      updateDriveStatus(state.gasUrl ? 'GAS URL設定済' : '未連携（GAS URLを入力）');
-    }
-
-    function updateDriveStatus(text, tone = '') {
-      els.driveStatus.textContent = text;
-      els.driveStatus.classList.remove('ok', 'warn');
-      if (tone) els.driveStatus.classList.add(tone);
-    }
-
-    function getBaseName() {
-      return (state.pdfFileName || 'document.pdf').replace(/\.pdf$/i, '');
-    }
-
-    function makeTargetKey(pageIndex, left, top, text) {
-      return `p${pageIndex}_${Math.round(left)}_${Math.round(top)}_${String(text).trim()}`;
-    }
-
-    function normalizeForSearch(str) {
-      return String(str || '')
-        .normalize('NFKC')
-        .replace(/\s+/g, '')
-        .toLowerCase();
-    }
-
-    async function computeFitScale() {
-      if (!state.pdfDoc) return 0.85;
-      const firstPage = await state.pdfDoc.getPage(1);
-      const vp = firstPage.getViewport({ scale: 1.0 });
-      state.basePageSize = { width: vp.width, height: vp.height };
-      const availableW = Math.max(300, window.innerWidth - 18);
-      const scaleByWidth = availableW / vp.width;
-      return Math.max(0.55, Math.min(2.5, +scaleByWidth.toFixed(3)));
-    }
-
-    function updateZoomLabel() {
-      els.zoomLabel.textContent = state.isFitToScreen
-        ? `全体 (${Math.round(state.renderScale * 100)}%)`
-        : `${Math.round(state.renderScale * 100)}%`;
-    }
-
-    async function loadPdfFromFile(file) {
+    fileInput.addEventListener('change', async (e) => {
+      const file = e.target.files[0];
       if (!file) return;
+      originalFileName = file.name.replace(/\.pdf$/i, '') + '_済.pdf';
       const arrayBuffer = await file.arrayBuffer();
-      state.pdfBytes = new Uint8Array(arrayBuffer);
-      state.pdfFileName = file.name;
-      state.annotations = {};
-      state.selectedTarget = null;
-      state.hits = [];
-      state.activeHitIndex = -1;
-      state.isFitToScreen = true;
-      state.currentPageIndex = 0;
-      hideQuickBar();
+      originalPdfBytes = new Uint8Array(arrayBuffer);
 
-      const loadingTask = pdfjsLib.getDocument({ data: state.pdfBytes.slice() });
-      state.pdfDoc = await loadingTask.promise;
-      state.renderScale = await computeFitScale();
-      updateZoomLabel();
+      pdfDoc = await pdfjsLib.getDocument({ data: originalPdfBytes.slice() }).promise;
+      totalPages = pdfDoc.numPages;
 
-      showViewerScreen();
-      await renderAllPages();
-      state.renderScale = await computeFitScale();
-      updateZoomLabel();
-      await renderAllPages();
-      updateHitCounter();
+      await extractAllTextCoordinates();
 
-      if (state.gasUrl) {
-        await restoreLatestJsonFromDrive(true);
-      }
-    }
+      document.getElementById('upload-screen').style.display = 'none';
+      document.getElementById('workspace').style.display = 'flex';
+      currentPage = 1;
+      resetZoomPan();
+      await renderPage(currentPage);
+    });
 
-    async function renderAllPages() {
-      if (!state.pdfDoc) return;
-      els.emptyState.style.display = 'none';
-      els.workspace.innerHTML = '';
-      state.pages = [];
+    async function extractAllTextCoordinates() {
+      allTextItems = [];
+      let idCounter = 0;
 
-      const s = state.renderScale;
-
-      for (let p = 1; p <= state.pdfDoc.numPages; p++) {
-        const page = await state.pdfDoc.getPage(p);
-        const baseViewport = page.getViewport({ scale: 1.0 });
-        const viewport = page.getViewport({ scale: s });
-
-        const pageCard = document.createElement('div');
-        pageCard.className = 'page-card';
-        pageCard.style.width = `${viewport.width}px`;
-        pageCard.style.height = `${viewport.height}px`;
-
-        const pageLabel = document.createElement('div');
-        pageLabel.className = 'page-label';
-        pageLabel.textContent = `P.${p} / ${state.pdfDoc.numPages}`;
-
-        const dpr = Math.max(window.devicePixelRatio || 1, 2.5);
-        const hiResScale = s * dpr;
-        const hiResViewport = page.getViewport({ scale: hiResScale });
-
-        const canvas = document.createElement('canvas');
-        canvas.className = 'page-canvas';
-        canvas.width = Math.round(hiResViewport.width);
-        canvas.height = Math.round(hiResViewport.height);
-        canvas.style.width = `${Math.round(viewport.width)}px`;
-        canvas.style.height = `${Math.round(viewport.height)}px`;
-
-        const overlay = document.createElement('div');
-        overlay.className = 'overlay-layer';
-        overlay.style.width = `${Math.round(viewport.width)}px`;
-        overlay.style.height = `${Math.round(viewport.height)}px`;
-
-        pageCard.appendChild(pageLabel);
-        pageCard.appendChild(canvas);
-        pageCard.appendChild(overlay);
-        els.workspace.appendChild(pageCard);
-
-        const ctx = canvas.getContext('2d');
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = 'high';
-        await page.render({ canvasContext: ctx, viewport: hiResViewport }).promise;
-
-        // 基準座標（scale=1.0）でテキスト位置を正確に保持（回転・CropBox対応）
+      for (let p = 1; p <= totalPages; p++) {
+        const page = await pdfDoc.getPage(p);
         const textContent = await page.getTextContent();
-        const textItems = textContent.items
-          .filter(item => item.str && item.str.trim() !== '')
-          .map(item => {
-            const tr = item.transform;
-            const pdfX = tr[4];
-            const pdfY = tr[5];
-            const fontH = Math.hypot(tr[2], tr[3]) || item.height || 10;
-            const fontW = (item.width && item.width > 0) ? item.width : Math.max(fontH * item.str.length * 0.55, 10);
-            // PDF座標系の矩形 [x1, y1, x2, y2]（ベースライン付近から上方向に fontH）
-            const rectVp = baseViewport.convertToViewportRectangle([
-              pdfX,
-              pdfY - fontH * 0.18,
-              pdfX + fontW,
-              pdfY + fontH * 0.88
-            ]);
-            const left = Math.min(rectVp[0], rectVp[2]);
-            const top = Math.min(rectVp[1], rectVp[3]);
-            const width = Math.max(6, Math.abs(rectVp[2] - rectVp[0]));
-            const height = Math.max(6, Math.abs(rectVp[3] - rectVp[1]));
-            return {
-              str: item.str,
-              left,
-              top,
-              width,
-              height
-            };
+
+        for (const item of textContent.items) {
+          const str = item.str.trim();
+          if (!str) continue;
+
+          const tx = item.transform;
+          const fontSize = Math.hypot(tx[0], tx[1]);
+          const x = tx[4];
+          const y = tx[5];
+          const width = item.width;
+          const height = item.height || fontSize;
+
+          allTextItems.push({
+            id: `item_${idCounter++}`,
+            pageNum: p,
+            str: item.str,
+            x,
+            y,
+            width,
+            height,
+            fontSize
           });
-
-        state.pages.push({
-          pageIndex: p - 1,
-          baseViewport,
-          viewport,
-          textItems,
-          pageEl: pageCard,
-          canvasEl: canvas,
-          overlayEl: overlay
-        });
-      }
-
-      applyPageVisibility();
-      renderAnnotationsOnOverlay();
-      if (els.searchInput.value.trim()) {
-        const prevIdx = state.activeHitIndex;
-        runSearch(false);
-        if (state.hits.length > 0 && prevIdx >= 0 && prevIdx < state.hits.length) {
-          selectHit(prevIdx, false);
-        }
-      } else if (state.selectedTarget) {
-        const key = state.selectedTarget.key;
-        const anno = state.annotations[key];
-        if (anno) {
-          focusAnnotationTarget(anno);
-        } else {
-          hideQuickBar();
         }
       }
     }
 
-
-    function applyPageVisibility() {
-      const total = state.pages.length;
-      if (total === 0) {
-        els.pageNavBar.classList.remove('visible');
-        return;
-      }
-
-      if (state.pageByPageMode) {
-        state.currentPageIndex = Math.max(0, Math.min(total - 1, Number(state.currentPageIndex) || 0));
-        state.pages.forEach((p, idx) => {
-          const isCurrent = (idx === state.currentPageIndex);
-          p.pageEl.style.display = isCurrent ? 'block' : 'none';
-          p.pageEl.style.visibility = isCurrent ? 'visible' : 'hidden';
-        });
-        els.pageNavBar.classList.add('visible');
-        els.pageNavInfo.textContent = `P.${state.currentPageIndex + 1} / ${total}`;
-        els.prevPageBtn.disabled = (state.currentPageIndex <= 0);
-        els.nextPageBtn.disabled = (state.currentPageIndex >= total - 1);
-        els.prevPageBtn.style.opacity = els.prevPageBtn.disabled ? '0.4' : '1';
-        els.nextPageBtn.style.opacity = els.nextPageBtn.disabled ? '0.4' : '1';
-        els.viewModeBtn.textContent = 'ページごと';
-        els.viewModeBtn.classList.add('is-active-mode');
-      } else {
-        state.pages.forEach(p => {
-          p.pageEl.style.display = 'block';
-          p.pageEl.style.visibility = 'visible';
-        });
-        els.pageNavBar.classList.remove('visible');
-        els.viewModeBtn.textContent = '全ページ';
-        els.viewModeBtn.classList.remove('is-active-mode');
-      }
+    function resetZoomPan() {
+      zoomScale = 1.0;
+      panX = 0;
+      panY = 0;
+      applyTransform();
+      document.getElementById('zoom-reset').textContent = '100%';
     }
 
-    function goToPage(index, scrollTop = true) {
-      const total = state.pages ? state.pages.length : 0;
-      if (total === 0) return;
-      const clamped = Math.max(0, Math.min(total - 1, Number(index) || 0));
-      state.currentPageIndex = clamped;
-      applyPageVisibility();
-      if (scrollTop) {
-        requestAnimationFrame(() => {
-          window.scrollTo({ left: 0, top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
-        });
-      }
-      if (state.activeHitIndex >= 0 && state.hits[state.activeHitIndex]) {
-        positionQuickBarBesideElement(state.hits[state.activeHitIndex].el);
-      }
+    function applyTransform() {
+      canvasWrapper.style.transform = `translate(${panX}px, ${panY}px) scale(${zoomScale})`;
     }
 
-    function clearHitBoxes() {
-      state.hits.forEach(h => {
-        if (h.el && h.el.parentNode) h.el.parentNode.removeChild(h.el);
-      });
-      state.hits = [];
-      state.activeHitIndex = -1;
-      updateHitCounter();
+    // 高画質レンダリング（拡大率と高精細倍率を反映）
+    async function renderPage(pageNum) {
+      const page = await pdfDoc.getPage(pageNum);
+      const availWidth = viewerArea.clientWidth - 16;
+      const availHeight = viewerArea.clientHeight - 16;
+
+      const unscaledViewport = page.getViewport({ scale: 1 });
+      const baseScale = Math.min(availWidth / unscaledViewport.width, availHeight / unscaledViewport.height);
+
+      // 高画質化: 最低でも 2.5倍相当のピクセル密度を確保し、拡大時はさらに引き上げる
+      const qualityBoost = Math.max(2.5, (window.devicePixelRatio || 1) * 1.5) * Math.min(zoomScale, 3.0);
+      currentViewport = page.getViewport({ scale: baseScale });
+      const renderViewport = page.getViewport({ scale: baseScale * qualityBoost });
+
+      pdfCanvas.width = renderViewport.width;
+      pdfCanvas.height = renderViewport.height;
+      pdfCanvas.style.width = `${currentViewport.width}px`;
+      pdfCanvas.style.height = `${currentViewport.height}px`;
+
+      overlayCanvas.width = renderViewport.width;
+      overlayCanvas.height = renderViewport.height;
+      overlayCanvas.style.width = `${currentViewport.width}px`;
+      overlayCanvas.style.height = `${currentViewport.height}px`;
+
+      await page.render({ canvasContext: pdfCtx, viewport: renderViewport }).promise;
+
+      drawOverlay(qualityBoost);
+      updatePageControls();
     }
 
-    function runSearch(autoFocusFirst = true) {
-      clearHitBoxes();
-      const rawQuery = els.searchInput.value.trim();
-      const normQuery = normalizeForSearch(rawQuery);
-      if (!normQuery) return;
+    function drawOverlay(qualityBoost = 2.5) {
+      overlayCtx.setTransform(qualityBoost, 0, 0, qualityBoost, 0, 0);
+      overlayCtx.clearRect(0, 0, currentViewport.width, currentViewport.height);
 
-      const s = state.renderScale;
+      const pageItems = allTextItems.filter(it => it.pageNum === currentPage);
 
-      for (const pageObj of state.pages) {
-        for (const item of pageObj.textItems) {
-          const normItem = normalizeForSearch(item.str);
-          if (normItem.includes(normQuery)) {
-            const key = makeTargetKey(pageObj.pageIndex, item.left, item.top, item.str);
-            const scaledLeft = item.left * s;
-            const scaledTop = item.top * s;
-            const scaledWidth = item.width * s;
-            const scaledHeight = item.height * s;
+      for (const item of pageItems) {
+        const rect = pdfRectToCanvasRect(item);
 
-            const hitBox = document.createElement('div');
-            hitBox.className = 'hit-box';
-            hitBox.style.left = `${scaledLeft - 2}px`;
-            hitBox.style.top = `${scaledTop - 2}px`;
-            hitBox.style.width = `${scaledWidth + 4}px`;
-            hitBox.style.height = `${scaledHeight + 4}px`;
-            hitBox.title = `${item.str} (P.${pageObj.pageIndex + 1})`;
+        const hitIdx = searchHits.indexOf(item.id);
+        const isActive = (item.id === activeItemId);
+        if (hitIdx !== -1 || isActive) {
+          const isCurrent = (hitIdx === currentHitIndex) || isActive;
+          overlayCtx.fillStyle = isCurrent ? 'rgba(250, 204, 21, 0.45)' : 'rgba(56, 189, 248, 0.25)';
+          overlayCtx.fillRect(rect.left - 3, rect.top - 3, rect.width + 6, rect.height + 6);
+          if (isCurrent) {
+            overlayCtx.strokeStyle = '#eab308';
+            overlayCtx.lineWidth = 2.5;
+            overlayCtx.strokeRect(rect.left - 3, rect.top - 3, rect.width + 6, rect.height + 6);
+          }
+        }
 
-            const hitRecord = {
-              id: key,
-              pageIndex: pageObj.pageIndex,
-              text: item.str,
-              left: item.left,
-              top: item.top,
-              width: item.width,
-              height: item.height,
-              el: hitBox
-            };
-
-            hitBox.addEventListener('click', (e) => {
-              e.stopPropagation();
-              const idx = state.hits.indexOf(hitRecord);
-              if (idx >= 0) selectHit(idx, false);
-            });
-
-            pageObj.overlayEl.appendChild(hitBox);
-            state.hits.push(hitRecord);
+        const ann = annotations.get(item.id);
+        if (ann) {
+          if (ann.type === 'circle') {
+            overlayCtx.strokeStyle = '#dc2626';
+            overlayCtx.lineWidth = 2.5;
+            overlayCtx.beginPath();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+            const rx = Math.max(rect.width / 2 + 6, 12);
+            const ry = Math.max(rect.height / 2 + 5, 12);
+            overlayCtx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+            overlayCtx.stroke();
+          } else if (ann.type === 'replace') {
+            overlayCtx.fillStyle = '#ffffff';
+            overlayCtx.fillRect(rect.left - 2, rect.top - 2, rect.width + 12, rect.height + 4);
+            overlayCtx.fillStyle = '#dc2626';
+            overlayCtx.font = `bold ${rect.height * 0.95}px sans-serif`;
+            overlayCtx.textBaseline = 'bottom';
+            overlayCtx.fillText(ann.newText, rect.left, rect.top + rect.height);
           }
         }
       }
-
-      updateHitCounter();
-      if (autoFocusFirst && state.hits.length > 0) {
-        selectHit(0, true);
-      } else if (state.hits.length === 0) {
-        hideQuickBar();
-      }
     }
 
-    function updateHitCounter() {
-      const total = state.hits.length;
-      const current = total > 0 && state.activeHitIndex >= 0 ? state.activeHitIndex + 1 : 0;
-      els.hitCounter.textContent = `${current} / ${total}`;
-    }
-
-    function selectHit(index, shouldScroll = true) {
-      if (index < 0 || index >= state.hits.length) return;
-
-      state.hits.forEach((h, i) => {
-        h.el.classList.toggle('active', i === index);
-      });
-
-      state.activeHitIndex = index;
-      updateHitCounter();
-
-      const hit = state.hits[index];
-      state.selectedTarget = {
-        key: hit.id,
-        pageIndex: hit.pageIndex,
-        text: hit.text,
-        left: hit.left,
-        top: hit.top,
-        width: hit.width,
-        height: hit.height
+    function pdfRectToCanvasRect(item) {
+      const [x1, y1] = currentViewport.convertToViewportPoint(item.x, item.y);
+      const [x2, y2] = currentViewport.convertToViewportPoint(item.x + item.width, item.y + item.height);
+      return {
+        left: Math.min(x1, x2),
+        top: Math.min(y1, y2),
+        width: Math.abs(x2 - x1),
+        height: Math.abs(y2 - y1)
       };
+    }
 
-      syncQuickBarWithSelected();
+    // 拡大・縮小ボタン
+    document.getElementById('zoom-in').addEventListener('click', async () => {
+      zoomScale = Math.min(3.5, Number((zoomScale + 0.4).toFixed(1)));
+      document.getElementById('zoom-reset').textContent = `${Math.round(zoomScale * 100)}%`;
+      applyTransform();
+      await renderPage(currentPage);
+    });
 
-      if (state.pageByPageMode && state.currentPageIndex !== hit.pageIndex) {
-        state.currentPageIndex = hit.pageIndex;
-        applyPageVisibility();
+    document.getElementById('zoom-out').addEventListener('click', async () => {
+      zoomScale = Math.max(1.0, Number((zoomScale - 0.4).toFixed(1)));
+      if (zoomScale === 1.0) { panX = 0; panY = 0; }
+      document.getElementById('zoom-reset').textContent = `${Math.round(zoomScale * 100)}%`;
+      applyTransform();
+      await renderPage(currentPage);
+    });
+
+    document.getElementById('zoom-reset').addEventListener('click', async () => {
+      resetZoomPan();
+      await renderPage(currentPage);
+    });
+
+    // ドラッグパン（拡大時の移動）＆ 1本指スワイプ（100%時のページ送り）
+    let isDragging = false;
+    let dragMoved = false;
+    let startX = 0, startY = 0;
+    let startPanX = 0, startPanY = 0;
+
+    viewerArea.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('.zoom-controls')) return;
+      isDragging = true;
+      dragMoved = false;
+      startX = e.clientX;
+      startY = e.clientY;
+      startPanX = panX;
+      startPanY = panY;
+    });
+
+    viewerArea.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (Math.hypot(dx, dy) > 8) dragMoved = true;
+
+      if (zoomScale > 1.0) {
+        panX = startPanX + dx;
+        panY = startPanY + dy;
+        applyTransform();
+      }
+    });
+
+    viewerArea.addEventListener('pointerup', async (e) => {
+      if (!isDragging) return;
+      isDragging = false;
+      const dx = e.clientX - startX;
+
+      // 100%表示で横スワイプした場合はページ移動
+      if (zoomScale === 1.0 && Math.abs(dx) > 65) {
+        if (dx < 0 && currentPage < totalPages) {
+          closeModal();
+          currentPage++;
+          await renderPage(currentPage);
+          return;
+        } else if (dx > 0 && currentPage > 1) {
+          closeModal();
+          currentPage--;
+          await renderPage(currentPage);
+          return;
+        }
       }
 
-      if (shouldScroll) {
-        scrollToHitReliably(hit.el);
-      } else {
-        positionQuickBarBesideElement(hit.el);
+      // ドラッグせずにタップした場合は文字判定
+      if (!dragMoved && e.target === overlayCanvas) {
+        handleCanvasTap(e.clientX, e.clientY);
       }
-    }
+    });
 
-    function centerTargetInViewport(targetEl, behavior = 'smooth') {
-      if (!targetEl) return;
-      const toolbarEl = document.querySelector('.toolbar');
-      const toolbarHeight = toolbarEl ? toolbarEl.getBoundingClientRect().height : 120;
-      const visibleTop = toolbarHeight;
-      const visibleBottom = window.innerHeight;
-      const visibleCenterY = visibleTop + (visibleBottom - visibleTop) * 0.5;
-      const visibleCenterX = window.innerWidth * 0.5;
+    // 検索
+    document.getElementById('search-btn').addEventListener('click', executeSearch);
+    document.getElementById('search-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') executeSearch();
+    });
 
-      const rect = targetEl.getBoundingClientRect();
-      const targetCenterY = rect.top + rect.height * 0.5;
-      const targetCenterX = rect.left + rect.width * 0.5;
+    async function executeSearch() {
+      const query = document.getElementById('search-input').value.trim();
+      if (!query) return;
 
-      const deltaY = targetCenterY - visibleCenterY;
-      const deltaX = targetCenterX - visibleCenterX;
+      searchHits = allTextItems
+        .filter(item => item.str.includes(query))
+        .map(item => item.id);
 
-      const maxScrollX = Math.max(0, document.documentElement.scrollWidth - window.innerWidth);
-      const nextLeft = Math.max(0, Math.min(maxScrollX, window.scrollX + deltaX));
-
-      window.scrollTo({
-        left: nextLeft,
-        top: Math.max(0, window.scrollY + deltaY),
-        behavior
-      });
-    }
-
-    function scrollToHitReliably(targetEl) {
-      if (!targetEl) return;
-      centerTargetInViewport(targetEl, 'smooth');
-      setTimeout(() => {
-        positionQuickBarBesideElement(targetEl);
-      }, 260);
-    }
-
-    function rectsOverlap(a, b, pad = 6) {
-      return !(
-        a.right + pad < b.left ||
-        a.left - pad > b.right ||
-        a.bottom + pad < b.top ||
-        a.top - pad > b.bottom
-      );
-    }
-
-    function positionQuickBarBesideElement(targetEl) {
-      if (!targetEl || !state.selectedTarget) {
-        hideQuickBar();
+      const hitNav = document.getElementById('hit-nav');
+      if (searchHits.length === 0) {
+        hitNav.style.display = 'flex';
+        document.getElementById('hit-counter').textContent = '0件';
+        currentHitIndex = -1;
+        closeModal();
+        await renderPage(currentPage);
         return;
       }
 
-      const rect = targetEl.getBoundingClientRect();
-      els.quickBar.classList.add('visible');
+      hitNav.style.display = 'flex';
+      currentHitIndex = 0;
+      await focusHit(currentHitIndex);
+    }
 
-      const barRect = els.quickBar.getBoundingClientRect();
-      const margin = 12;
-      const toolbarHeight = document.querySelector('.toolbar')?.getBoundingClientRect().height || 120;
-      const minTop = toolbarHeight + 10;
-      const navBarEl = document.getElementById('pageNavBar');
-      const navHeight = (navBarEl && navBarEl.classList.contains('visible'))
-        ? (navBarEl.getBoundingClientRect().height + 18)
-        : 14;
-      const maxTop = Math.max(minTop, window.innerHeight - barRect.height - navHeight);
-      const centerY = rect.top + rect.height / 2;
-
-      // 候補配置を優先順位順に評価し、ヒット枠（rect）と重ならない位置を選ぶ
-      const candidates = [];
-
-      // 1. 同じ行の右側（画面内に収まる場合）
-      const rightX = rect.right + margin;
-      const sameLineY = Math.max(minTop, Math.min(maxTop, centerY - barRect.height / 2));
-      if (rightX + barRect.width <= window.innerWidth - 8) {
-        candidates.push({ left: rightX, top: sameLineY });
+    // 検索ヒット箇所を一括赤丸
+    document.getElementById('auto-circle-btn').addEventListener('click', async () => {
+      if (searchHits.length === 0) return;
+      for (const id of searchHits) {
+        annotations.set(id, { type: 'circle' });
       }
+      closeModal();
+      await renderPage(currentPage);
+    });
 
-      // 2. 同じ行の左側（画面内に収まる場合）
-      const leftX = rect.left - barRect.width - margin;
-      if (leftX >= 8) {
-        candidates.push({ left: leftX, top: sameLineY });
+    async function focusHit(index) {
+      if (searchHits.length === 0) return;
+      currentHitIndex = (index + searchHits.length) % searchHits.length;
+      document.getElementById('hit-counter').textContent = `${currentHitIndex + 1}/${searchHits.length}`;
+
+      const targetId = searchHits[currentHitIndex];
+      const targetItem = allTextItems.find(it => it.id === targetId);
+      if (targetItem) {
+        if (targetItem.pageNum !== currentPage) {
+          currentPage = targetItem.pageNum;
+          await renderPage(currentPage);
+        } else {
+          await renderPage(currentPage);
+        }
+        openActionModal(targetItem);
       }
+    }
 
-      // 3. ヒット行の真下（縦方向にずらして行と被らないようにする）
-      const horizCenterX = Math.max(8, Math.min(window.innerWidth - barRect.width - 8, rect.left + rect.width / 2 - barRect.width / 2));
-      const belowY = rect.bottom + Math.max(12, rect.height * 0.9);
-      if (belowY <= maxTop) {
-        candidates.push({ left: horizCenterX, top: belowY });
-      }
+    document.getElementById('prev-hit').addEventListener('click', () => focusHit(currentHitIndex - 1));
+    document.getElementById('next-hit').addEventListener('click', () => focusHit(currentHitIndex + 1));
 
-      // 4. ヒット行の真上（ツールバー下端より下に来る場合）
-      const aboveY = rect.top - barRect.height - Math.max(12, rect.height * 0.9);
-      if (aboveY >= minTop) {
-        candidates.push({ left: horizCenterX, top: aboveY });
-      }
+    function handleCanvasTap(clientX, clientY) {
+      const rect = overlayCanvas.getBoundingClientRect();
+      // ズーム倍率を考慮してCSS座標系へ変換
+      const tapX = (clientX - rect.left) / zoomScale;
+      const tapY = (clientY - rect.top) / zoomScale;
 
-      // 5. フォールバック：画面下部（ツールバー下端より下）に配置
-      candidates.push({
-        left: horizCenterX,
-        top: Math.max(minTop, Math.min(maxTop, rect.bottom + margin))
-      });
-
-      let chosen = candidates[candidates.length - 1];
-      for (const cand of candidates) {
-        const testRect = {
-          left: cand.left,
-          top: cand.top,
-          right: cand.left + barRect.width,
-          bottom: cand.top + barRect.height
-        };
-        if (!rectsOverlap(testRect, rect, 6) && testRect.top >= minTop) {
-          chosen = cand;
+      const pageItems = allTextItems.filter(it => it.pageNum === currentPage);
+      let clickedItem = null;
+      for (const item of pageItems) {
+        const r = pdfRectToCanvasRect(item);
+        if (tapX >= r.left - 8 && tapX <= r.left + r.width + 8 &&
+            tapY >= r.top - 8 && tapY <= r.top + r.height + 8) {
+          clickedItem = item;
           break;
         }
       }
 
-      els.quickBar.style.left = `${Math.round(chosen.left)}px`;
-      els.quickBar.style.top = `${Math.round(chosen.top)}px`;
-    }
-
-    function hideQuickBar() {
-      els.quickBar.classList.remove('visible');
-    }
-
-    function syncQuickBarWithSelected() {
-      if (!state.selectedTarget) {
-        hideQuickBar();
-        return;
-      }
-      const anno = state.annotations[state.selectedTarget.key];
-      const isChecked = Boolean(anno && anno.checked);
-      els.toggleCheckBtn.classList.toggle('is-checked', isChecked);
-      els.replaceTextInput.value = anno && anno.replaceText ? anno.replaceText : '';
-    }
-
-    function upsertSelectedAnnotation(mutatorFn) {
-      if (!state.selectedTarget) return;
-      const t = state.selectedTarget;
-      const activeHit = (state.activeHitIndex >= 0 && state.hits[state.activeHitIndex])
-        ? state.hits[state.activeHitIndex]
-        : null;
-      if (activeHit && activeHit.id === t.key) {
-        t.pageIndex = activeHit.pageIndex;
-        t.text = activeHit.text;
-        t.left = activeHit.left;
-        t.top = activeHit.top;
-        t.width = activeHit.width;
-        t.height = activeHit.height;
-      }
-      const current = state.annotations[t.key] || {
-        key: t.key,
-        pageIndex: t.pageIndex,
-        text: t.text,
-        left: t.left,
-        top: t.top,
-        width: t.width,
-        height: t.height,
-        checked: false,
-        replaceText: ''
-      };
-      mutatorFn(current);
-      current.updatedAt = new Date().toISOString();
-
-      if (!current.checked && !current.replaceText) {
-        delete state.annotations[t.key];
+      if (clickedItem) {
+        openActionModal(clickedItem);
       } else {
-        state.annotations[t.key] = current;
-      }
-
-      renderAnnotationsOnOverlay();
-      syncQuickBarWithSelected();
-      scheduleAutoSaveToDrive();
-    }
-
-    // 現在のrenderScaleに合わせて赤丸囲み・変更後赤文字をスケーリング描画
-    function renderAnnotationsOnOverlay() {
-      state.pages.forEach(p => {
-        p.overlayEl.querySelectorAll('.anno-mark, .anno-circle').forEach(el => el.remove());
-      });
-
-      const s = state.renderScale;
-
-      Object.values(state.annotations).forEach(anno => {
-        const pageObj = state.pages[anno.pageIndex];
-        if (!pageObj) return;
-
-        let baseLeft = Number(anno.left);
-        let baseTop = Number(anno.top);
-        let baseW = Number(anno.width);
-        let baseH = Number(anno.height);
-
-        // 座標が欠損・NaN・0付近に潰れている場合は、該当テキストの座標から再取得する
-        if (!Number.isFinite(baseLeft) || !Number.isFinite(baseTop) || (baseLeft === 0 && baseTop === 0 && anno.text)) {
-          const matchedItem = pageObj.textItems.find(it =>
-            String(it.str).trim() === String(anno.text || '').trim()
-          );
-          if (matchedItem) {
-            baseLeft = matchedItem.left;
-            baseTop = matchedItem.top;
-            baseW = matchedItem.width;
-            baseH = matchedItem.height;
-            anno.left = baseLeft;
-            anno.top = baseTop;
-            anno.width = baseW;
-            anno.height = baseH;
-          }
-        }
-
-        if (!Number.isFinite(baseLeft)) baseLeft = 0;
-        if (!Number.isFinite(baseTop)) baseTop = 0;
-        if (!Number.isFinite(baseW) || baseW <= 0) baseW = 40;
-        if (!Number.isFinite(baseH) || baseH <= 0) baseH = 14;
-
-        const maxW = pageObj.viewport.width;
-        const maxH = pageObj.viewport.height;
-        const leftPx = Math.max(0, Math.min(maxW - 8, baseLeft * s));
-        const topPx = Math.max(0, Math.min(maxH - 8, baseTop * s));
-        const widthPx = Math.max(8, Math.min(maxW - leftPx, baseW * s));
-        const heightPx = Math.max(8, Math.min(maxH - topPx, baseH * s));
-
-        const padX = Math.max(4, Math.round(5 * s));
-        const padY = Math.max(2, Math.round(3 * s));
-
-        if (anno.checked) {
-          // セル内の文字を赤丸で囲む（対象文字に被らないよう枠線のみ・半透明背景なし）
-          const circleEl = document.createElement('div');
-          circleEl.className = 'anno-circle';
-          circleEl.style.left = `${Math.round(leftPx - padX)}px`;
-          circleEl.style.top = `${Math.round(topPx - padY)}px`;
-          circleEl.style.width = `${Math.round(widthPx + padX * 2)}px`;
-          circleEl.style.height = `${Math.round(heightPx + padY * 2)}px`;
-          circleEl.style.borderWidth = `${Math.max(1.5, +(2.2 * s).toFixed(1))}px`;
-          circleEl.style.background = 'transparent';
-          circleEl.title = '赤丸囲み（クリックで選択）';
-          circleEl.addEventListener('click', (e) => {
-            e.stopPropagation();
-            focusAnnotationTarget(anno);
-          });
-          pageObj.overlayEl.appendChild(circleEl);
-        }
-
-        if (anno.replaceText && anno.replaceText.trim() !== '') {
-          const textEl = document.createElement('div');
-          textEl.className = 'anno-mark anno-text';
-          textEl.textContent = anno.replaceText;
-          // 赤丸や元文字と重ならないよう右外側（または赤丸の外側）に配置
-          const circleRight = anno.checked ? (leftPx + widthPx + padX) : (leftPx + widthPx);
-          const offsetX = circleRight + Math.max(8, Math.round(10 * s));
-          const fontPx = Math.max(10, Math.min(24, Math.round(baseH * s * 0.92)));
-          textEl.style.left = `${Math.round(offsetX)}px`;
-          textEl.style.top = `${Math.round(topPx - Math.max(1, Math.round(1 * s)))}px`;
-          textEl.style.fontSize = `${fontPx}px`;
-          textEl.style.padding = `${Math.max(1, Math.round(1.5 * s))}px ${Math.max(3, Math.round(4 * s))}px`;
-          textEl.title = `変更後: ${anno.replaceText}`;
-          textEl.addEventListener('click', (e) => {
-            e.stopPropagation();
-            focusAnnotationTarget(anno);
-          });
-          pageObj.overlayEl.appendChild(textEl);
-        }
-      });
-    }
-
-    function focusAnnotationTarget(anno) {
-      state.selectedTarget = {
-        key: anno.key,
-        pageIndex: anno.pageIndex,
-        text: anno.text,
-        left: anno.left,
-        top: anno.top,
-        width: anno.width,
-        height: anno.height
-      };
-      syncQuickBarWithSelected();
-
-      const pageObj = state.pages[anno.pageIndex];
-      if (pageObj) {
-        const s = state.renderScale;
-        const tempAnchor = document.createElement('div');
-        tempAnchor.style.position = 'absolute';
-        tempAnchor.style.left = `${anno.left * s}px`;
-        tempAnchor.style.top = `${anno.top * s}px`;
-        tempAnchor.style.width = `${anno.width * s}px`;
-        tempAnchor.style.height = `${anno.height * s}px`;
-        pageObj.overlayEl.appendChild(tempAnchor);
-        positionQuickBarBesideElement(tempAnchor);
-        setTimeout(() => tempAnchor.remove(), 50);
+        closeModal();
       }
     }
 
-    function buildEditJsonObject() {
-      return {
-        app: 'pdf-serial-redline-viewer',
-        version: 2,
-        targetFolder: 'DKC消火器',
-        pdfFileName: state.pdfFileName,
-        savedAt: new Date().toISOString(),
-        annotations: Object.values(state.annotations)
-      };
+    function openActionModal(item) {
+      activeItemId = item.id;
+      const ann = annotations.get(item.id);
+      document.getElementById('modal-target-text').textContent = `対象: 「${item.str}」`;
+      document.getElementById('replace-input').value = (ann && ann.type === 'replace') ? ann.newText : item.str;
+
+      const canvasRect = overlayCanvas.getBoundingClientRect();
+      const itemRect = pdfRectToCanvasRect(item);
+      const itemCenterScreenY = canvasRect.top + (itemRect.top + itemRect.height / 2) * zoomScale;
+
+      const modal = document.getElementById('action-modal');
+      modal.classList.remove('pos-top', 'pos-bottom');
+      modal.classList.add(itemCenterScreenY < window.innerHeight * 0.5 ? 'pos-bottom' : 'pos-top');
+      modal.style.display = 'block';
     }
 
-    function applyJsonData(data) {
-      if (!data || typeof data !== 'object') return;
-      const list = Array.isArray(data.annotations) ? data.annotations : [];
-      const nextMap = {};
-      for (const item of list) {
-        if (item && item.key) {
-          nextMap[item.key] = { ...item };
+    document.getElementById('mark-ok-btn').addEventListener('click', async () => {
+      if (activeItemId) {
+        annotations.set(activeItemId, { type: 'circle' });
+        closeModal();
+        if (searchHits.length > 1 && currentHitIndex !== -1) {
+          await focusHit(currentHitIndex + 1);
+        } else {
+          await renderPage(currentPage);
         }
       }
-      state.annotations = nextMap;
-      renderAnnotationsOnOverlay();
-      syncQuickBarWithSelected();
+    });
+
+    document.getElementById('apply-edit-btn').addEventListener('click', async () => {
+      const newText = document.getElementById('replace-input').value;
+      if (activeItemId && newText.trim() !== '') {
+        annotations.set(activeItemId, { type: 'replace', newText });
+        closeModal();
+        if (searchHits.length > 1 && currentHitIndex !== -1) {
+          await focusHit(currentHitIndex + 1);
+        } else {
+          await renderPage(currentPage);
+        }
+      }
+    });
+
+    document.getElementById('remove-mark-btn').addEventListener('click', async () => {
+      if (activeItemId) {
+        annotations.delete(activeItemId);
+        closeModal();
+        await renderPage(currentPage);
+      }
+    });
+
+    document.getElementById('close-modal-btn').addEventListener('click', async () => {
+      closeModal();
+      await renderPage(currentPage);
+    });
+
+    function closeModal() {
+      document.getElementById('action-modal').style.display = 'none';
+      activeItemId = null;
     }
 
-    async function restoreLatestJsonFromDrive(isAuto = false) {
-      const endpoint = (els.gasUrlInput.value || state.gasUrl || '').trim();
-      if (!endpoint) {
-        if (!isAuto) alert('GAS WebアプリURLを入力してください。');
-        return;
-      }
-      state.gasUrl = endpoint;
-      localStorage.setItem(DEFAULT_GAS_URL_STORAGE_KEY, endpoint);
+    function updatePageControls() {
+      document.getElementById('page-indicator').textContent = `${currentPage} / ${totalPages}`;
+      document.getElementById('prev-page').disabled = (currentPage <= 1);
+      document.getElementById('next-page').disabled = (currentPage >= totalPages);
+    }
 
-      const baseName = getBaseName();
-      updateDriveStatus('DKC消火器から復元中...');
+    document.getElementById('prev-page').addEventListener('click', async () => {
+      if (currentPage > 1) {
+        closeModal();
+        currentPage--;
+        await renderPage(currentPage);
+      }
+    });
+    document.getElementById('next-page').addEventListener('click', async () => {
+      if (currentPage < totalPages) {
+        closeModal();
+        currentPage++;
+        await renderPage(currentPage);
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      if (pdfDoc) renderPage(currentPage);
+    });
+
+    document.getElementById('save-btn').addEventListener('click', async () => {
+      const saveBtn = document.getElementById('save-btn');
+      saveBtn.textContent = '生成中...';
+      saveBtn.disabled = true;
 
       try {
-        const url = `${endpoint}?baseName=${encodeURIComponent(baseName)}&t=${Date.now()}`;
-        const res = await fetch(url, { method: 'GET', redirect: 'follow' });
-        const json = await res.json();
+        const { PDFDocument, rgb } = PDFLib;
+        const pdfLibDoc = await PDFDocument.load(originalPdfBytes);
+        pdfLibDoc.registerFontkit(fontkit);
 
-        if (json.ok && json.found && json.data) {
-          applyJsonData(json.data);
-          updateDriveStatus(`復元完了: ${json.fileName}`, 'ok');
+        let customFont = null;
+        const hasNonAscii = Array.from(annotations.values()).some(
+          a => a.type === 'replace' && /[^\x00-\x7F]/.test(a.newText)
+        );
+        if (hasNonAscii) {
+          const fontBytes = await fetch(
+            'https://cdn.jsdelivr.net/gh/googlefonts/noto-cjk@main/Sans/OTF/Japanese/NotoSansCJKjp-Regular.otf'
+          ).then(res => res.arrayBuffer());
+          customFont = await pdfLibDoc.embedFont(fontBytes);
         } else {
-          updateDriveStatus('DKC消火器に既存JSONなし', '');
-          if (!isAuto) alert('「DKC消火器」フォルダに対象の編集JSONが見つかりませんでした。');
-        }
-      } catch (err) {
-        console.error(err);
-        updateDriveStatus('ドライブ読込エラー', 'warn');
-        if (!isAuto) alert('ドライブからの復元に失敗しました。GASのURLと公開設定を確認してください。');
-      }
-    }
-
-    // ドライブ保存ボタン（手動保存・自動保存共通）
-    async function saveToDrive(pdfBase64 = null, pdfFileName = null) {
-      const endpoint = (els.gasUrlInput.value || state.gasUrl || '').trim();
-      if (!endpoint) {
-        updateDriveStatus('GAS URL未設定', 'warn');
-        alert('先に「GAS WebアプリURL」を入力してください。');
-        return;
-      }
-      state.gasUrl = endpoint;
-      localStorage.setItem(DEFAULT_GAS_URL_STORAGE_KEY, endpoint);
-
-      if (state.isSyncing) return;
-      state.isSyncing = true;
-      updateDriveStatus('DKC消火器へ保存中...');
-
-      try {
-        const baseName = getBaseName();
-        const payload = {
-          folderName: 'DKC消火器',
-          jsonFileName: `${baseName}_赤入れ.json`,
-          jsonData: buildEditJsonObject(),
-          pdfFileName: pdfFileName || null,
-          pdfBase64: pdfBase64 || null
-        };
-
-        const res = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload),
-          redirect: 'follow'
-        });
-
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
+          customFont = await pdfLibDoc.embedFont(PDFLib.StandardFonts.HelveticaBold);
         }
 
-        const result = await res.json();
-        if (result.ok) {
-          const nowStr = new Date().toLocaleTimeString('ja-JP', {
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit'
-          });
-          updateDriveStatus(`ドライブ保存済 (${nowStr})`, 'ok');
-        } else {
-          updateDriveStatus(`保存失敗: ${result.error || ''}`, 'warn');
-          alert(`ドライブ保存に失敗しました: ${result.error || '不明なエラー'}`);
-        }
-      } catch (err) {
-        console.error(err);
-        updateDriveStatus('ドライブ保存通信エラー', 'warn');
-        alert('ドライブ保存中に通信エラーが発生しました。GASのデプロイURLとアクセス権限をご確認ください。');
-      } finally {
-        state.isSyncing = false;
-      }
-    }
+        const pages = pdfLibDoc.getPages();
 
-    function scheduleAutoSaveToDrive() {
-      const endpoint = (els.gasUrlInput.value || state.gasUrl || '').trim();
-      if (!endpoint) return;
-      clearTimeout(state.autoSaveTimer);
-      updateDriveStatus('未保存変更あり（自動保存待機）');
-      state.autoSaveTimer = setTimeout(() => {
-        saveToDrive();
-      }, AUTO_SAVE_DEBOUNCE_MS);
-    }
+        for (const [itemId, ann] of annotations.entries()) {
+          const item = allTextItems.find(it => it.id === itemId);
+          if (!item) continue;
+          const page = pages[item.pageNum - 1];
 
-    function downloadJsonLocally() {
-      const jsonStr = JSON.stringify(buildEditJsonObject(), null, 2);
-      const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `${getBaseName()}_赤入れ.json`;
-      a.click();
-      URL.revokeObjectURL(a.href);
-    }
-
-    async function exportAnnotatedPdf() {
-      if (!state.pdfBytes) {
-        alert('先にPDFを開いてください。');
-        return;
-      }
-
-      const { PDFDocument, rgb } = PDFLib;
-      const pdfDoc = await PDFDocument.load(state.pdfBytes);
-      const pages = pdfDoc.getPages();
-
-      for (const anno of Object.values(state.annotations)) {
-        const pageObj = state.pages[anno.pageIndex];
-        const pdfPage = pages[anno.pageIndex];
-        if (!pageObj || !pdfPage) continue;
-
-        const { width: pdfWidth, height: pdfHeight } = pdfPage.getSize();
-        const scaleX = pdfWidth / pageObj.baseViewport.width;
-        const scaleY = pdfHeight / pageObj.baseViewport.height;
-
-        const baseLeft = anno.left * scaleX;
-        const baseTop = anno.top * scaleY;
-        const baseW = anno.width * scaleX;
-        const baseH = anno.height * scaleY;
-        const baseBottom = pdfHeight - (baseTop + baseH);
-
-        if (anno.checked) {
-          // セル内の文字を赤丸（楕円枠）で囲む
-          const padX = 4;
-          const padY = 2.5;
-          pdfPage.drawEllipse({
-            x: baseLeft + baseW / 2,
-            y: baseBottom + baseH / 2,
-            xScale: Math.max(8, baseW / 2 + padX),
-            yScale: Math.max(6, baseH / 2 + padY),
-            borderColor: rgb(0.86, 0.15, 0.15),
-            borderWidth: 1.8
-          });
-        }
-
-        if (anno.replaceText && anno.replaceText.trim() !== '') {
-          const textVal = anno.replaceText.trim();
-          const hasNonAscii = /[^ -~]/.test(textVal);
-          const textX = baseLeft + baseW + 6;
-          const textY = baseBottom + 1;
-
-          if (!hasNonAscii) {
-            pdfPage.drawText(textVal, {
-              x: textX,
-              y: textY,
-              size: 10,
+          if (ann.type === 'circle') {
+            page.drawEllipse({
+              x: item.x + item.width / 2,
+              y: item.y + item.height / 3,
+              xScale: Math.max(item.width / 2 + 5, 10),
+              yScale: Math.max(item.height / 2 + 4, 10),
+              borderColor: rgb(0.86, 0.15, 0.15),
+              borderWidth: 1.8
+            });
+          } else if (ann.type === 'replace') {
+            page.drawRectangle({
+              x: item.x - 1,
+              y: item.y - 2,
+              width: item.width + 8,
+              height: item.height + 3,
+              color: rgb(1, 1, 1)
+            });
+            page.drawText(ann.newText, {
+              x: item.x,
+              y: item.y,
+              size: item.fontSize || 11,
+              font: customFont,
               color: rgb(0.86, 0.15, 0.15)
             });
-          } else {
-            const c = document.createElement('canvas');
-            c.width = Math.max(140, textVal.length * 26);
-            c.height = 34;
-            const g = c.getContext('2d');
-            g.font = 'bold 20px sans-serif';
-            g.fillStyle = '#dc2626';
-            g.fillText(textVal, 2, 24);
-            const pngBytes = await fetch(c.toDataURL('image/png')).then(r => r.arrayBuffer());
-            const pngImg = await pdfDoc.embedPng(pngBytes);
-            const aspect = pngImg.width / pngImg.height;
-            const drawH = Math.max(11, baseH);
-            pdfPage.drawImage(pngImg, {
-              x: textX,
-              y: textY,
-              width: drawH * aspect,
-              height: drawH
-            });
-          }
-        }
-      }
-
-      const outBytes = await pdfDoc.save();
-      const outFileName = `${getBaseName()}_反映済.pdf`;
-
-      const blob = new Blob([outBytes], { type: 'application/pdf' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = outFileName;
-      a.click();
-      URL.revokeObjectURL(a.href);
-
-      if ((els.gasUrlInput.value || state.gasUrl || '').trim()) {
-        let binary = '';
-        for (let i = 0; i < outBytes.length; i++) {
-          binary += String.fromCharCode(outBytes[i]);
-        }
-        await saveToDrive(btoa(binary), outFileName);
-      }
-    }
-
-    function extractExtinguisherCountsFromPages() {
-      const records = [];
-      const yearRegex = /^(19\d{2}|20\d{2}|R\d{1,2}|令和\d{1,2}年?)$/;
-      const knownTypes = ['ABC-10蓄圧', 'ABC-10', 'CO2-7', 'CO2', '粉末', '泡', '強化液', '二酸化炭素', 'ハロゲン化物', '水'];
-
-      for (const pageObj of state.pages) {
-        const items = pageObj.textItems;
-        if (!items || items.length === 0) continue;
-
-        const sorted = [...items].sort((a, b) => a.top - b.top || a.left - b.left);
-        const rows = [];
-        for (const item of sorted) {
-          const centerY = item.top + item.height / 2;
-          let targetRow = null;
-          for (const r of rows) {
-            if (Math.abs(r.centerY - centerY) <= Math.max(6, item.height * 0.65)) {
-              targetRow = r;
-              break;
-            }
-          }
-          if (!targetRow) {
-            rows.push({ centerY, items: [item] });
-          } else {
-            targetRow.items.push(item);
           }
         }
 
-        for (const row of rows) {
-          row.items.sort((a, b) => a.left - b.left);
-          const rowTexts = row.items.map(i => i.str.trim()).filter(Boolean);
-          const joined = rowTexts.join(' ');
+        const modifiedPdfBytes = await pdfLibDoc.save();
+        const blob = new Blob([modifiedPdfBytes], { type: 'application/pdf' });
+        const url = URL.createObjectURL(blob);
 
-          if (joined.includes('製造番号') && joined.includes('製造年')) continue;
-          if (joined.includes('消火器一覧表')) continue;
-          if (rowTexts.length < 3) continue;
-
-          let foundYear = '';
-          for (const it of row.items) {
-            const t = it.str.trim().normalize('NFKC');
-            const m4 = t.match(/\b(20\d{2}|19\d{2})\b/);
-            if (m4) {
-              const val = Number(m4[1]);
-              if (val >= 1990 && val <= 2035 && t.length <= 6) {
-                if (it.left > pageObj.baseViewport.width * 0.55 || yearRegex.test(t)) {
-                  foundYear = m4[1] + '年';
-                }
-              }
-            }
-          }
-
-          let foundType = '';
-          for (const kt of knownTypes) {
-            if (rowTexts.some(t => t.replace(/\s+/g, '').includes(kt.replace(/\s+/g, '')))) {
-              foundType = kt;
-              break;
-            }
-          }
-
-          if (joined.includes('ABC-10蓄圧')) foundType = 'ABC-10蓄圧';
-          else if (joined.includes('ABC-10') && !foundType) foundType = 'ABC-10';
-          if (joined.includes('CO2-7')) foundType = 'CO2-7';
-
-          const hasSerial = rowTexts.some(t => /^\d{5,6}$/.test(t.trim()));
-          if (hasSerial && foundType) {
-            records.push({
-              page: pageObj.pageIndex + 1,
-              type: foundType,
-              year: foundYear || '製造年不明'
-            });
-          }
-        }
-      }
-
-      const typeMap = new Map();
-      for (const rec of records) {
-        if (!typeMap.has(rec.type)) {
-          typeMap.set(rec.type, new Map());
-        }
-        const yearMap = typeMap.get(rec.type);
-        yearMap.set(rec.year, (yearMap.get(rec.year) || 0) + 1);
-      }
-
-      return { totalCount: records.length, typeMap };
-    }
-
-    function openYearTypeSummaryModal() {
-      if (!state.pages || state.pages.length === 0) {
-        alert('先にPDFを開いてください。');
-        return;
-      }
-
-      const { totalCount, typeMap } = extractExtinguisherCountsFromPages();
-      lastSummaryRows = [];
-
-      if (totalCount === 0 || typeMap.size === 0) {
-        els.summaryModalBody.innerHTML =
-          '<p style="margin:0; color:var(--text-muted); font-size:14px;">一覧表から消火器の種類・製造年データを検出できませんでした。消火器一覧表が含まれるPDFかご確認ください。</p>';
-        els.summaryModalBackdrop.classList.add('open');
-        return;
-      }
-
-      const fragments = [];
-      const grandTotalEl = document.createElement('div');
-      grandTotalEl.style.fontSize = '13px';
-      grandTotalEl.style.fontWeight = '700';
-      grandTotalEl.style.color = 'var(--text-muted)';
-      grandTotalEl.textContent = `検出合計：${totalCount} 本（${typeMap.size} 種類）`;
-      fragments.push(grandTotalEl);
-
-      for (const [typeName, yearMap] of typeMap.entries()) {
-        const card = document.createElement('div');
-        card.className = 'summary-type-card';
-
-        const entries = Array.from(yearMap.entries()).sort((a, b) => {
-          if (a[0] === '製造年不明') return 1;
-          if (b[0] === '製造年不明') return -1;
-          return a[0].localeCompare(b[0], 'ja');
-        });
-
-        let typeSubtotal = 0;
-        for (const [, cnt] of entries) typeSubtotal += cnt;
-
-        const titleBar = document.createElement('div');
-        titleBar.className = 'summary-type-title';
-        titleBar.innerHTML = `<span>種別：${escapeHtml(typeName)}</span><span>小計：${typeSubtotal} 本</span>`;
-        card.appendChild(titleBar);
-
-        const table = document.createElement('table');
-        table.className = 'summary-table';
-        table.innerHTML = `
-          <thead>
-            <tr>
-              <th>製造年</th>
-              <th class="num">本数</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${entries.map(([yr, cnt]) => {
-              lastSummaryRows.push({ type: typeName, year: yr, count: cnt });
-              return `<tr><td>${escapeHtml(yr)}</td><td class="num">${cnt} 本</td></tr>`;
-            }).join('')}
-            <tr>
-              <td>合計（${escapeHtml(typeName)}）</td>
-              <td class="num">${typeSubtotal} 本</td>
-            </tr>
-          </tbody>
-        `;
-        card.appendChild(table);
-        fragments.push(card);
-      }
-
-      els.summaryModalBody.innerHTML = '';
-      fragments.forEach(node => els.summaryModalBody.appendChild(node));
-      els.summaryModalBackdrop.classList.add('open');
-    }
-
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    els.openPdfBtn.addEventListener('click', () => els.pdfFileInput.click());
-    els.pdfFileInput.addEventListener('change', async (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (file) await loadPdfFromFile(file);
-      e.target.value = '';
-    });
-
-    els.searchBtn.addEventListener('click', () => runSearch(true));
-    els.searchInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        const q = normalizeForSearch(els.searchInput.value);
-        if (state.hits.length > 0 && q && normalizeForSearch(state.hits[0].text).includes(q)) {
-          const nextIdx = (state.activeHitIndex + 1) % state.hits.length;
-          selectHit(nextIdx, true);
-        } else {
-          runSearch(true);
-        }
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = originalFileName;
+        a.click();
+        URL.revokeObjectURL(url);
+      } catch (err) {
+        alert('PDF保存エラー: ' + err.message);
+      } finally {
+        saveBtn.textContent = '💾 保存';
+        saveBtn.disabled = false;
       }
     });
-
-    els.prevHitBtn.addEventListener('click', () => {
-      if (state.hits.length === 0) return;
-      const idx = (state.activeHitIndex - 1 + state.hits.length) % state.hits.length;
-      selectHit(idx, true);
-    });
-
-    els.nextHitBtn.addEventListener('click', () => {
-      if (state.hits.length === 0) return;
-      const idx = (state.activeHitIndex + 1) % state.hits.length;
-      selectHit(idx, true);
-    });
-
-    els.zoomOutBtn.addEventListener('click', async () => {
-      if (!state.pdfDoc) return;
-      state.isFitToScreen = false;
-      state.renderScale = Math.max(0.45, +(state.renderScale - 0.25).toFixed(3));
-      updateZoomLabel();
-      await renderAllPages();
-    });
-
-    els.zoomInBtn.addEventListener('click', async () => {
-      if (!state.pdfDoc) return;
-      state.isFitToScreen = false;
-      state.renderScale = Math.min(3.5, +(state.renderScale + 0.25).toFixed(3));
-      updateZoomLabel();
-      await renderAllPages();
-    });
-
-    els.fitWidthBtn.addEventListener('click', async () => {
-      if (!state.pdfDoc) return;
-      state.isFitToScreen = true;
-      state.renderScale = await computeFitScale();
-      updateZoomLabel();
-      await renderAllPages();
-    });
-
-    els.toggleCheckBtn.addEventListener('click', () => {
-      upsertSelectedAnnotation(anno => {
-        anno.checked = !anno.checked;
-      });
-    });
-
-    els.replaceTextInput.addEventListener('input', (e) => {
-      const val = e.target.value;
-      upsertSelectedAnnotation(anno => {
-        anno.replaceText = val;
-      });
-    });
-
-    els.clearTargetAnnoBtn.addEventListener('click', () => {
-      if (!state.selectedTarget) return;
-      delete state.annotations[state.selectedTarget.key];
-      renderAnnotationsOnOverlay();
-      syncQuickBarWithSelected();
-      scheduleAutoSaveToDrive();
-    });
-
-    els.clearAllBtn.addEventListener('click', () => {
-      if (!confirm('すべての赤丸囲みと変更後文字を消去しますか？')) return;
-      state.annotations = {};
-      renderAnnotationsOnOverlay();
-      syncQuickBarWithSelected();
-      scheduleAutoSaveToDrive();
-    });
-
-    els.restoreDriveBtn.addEventListener('click', () => restoreLatestJsonFromDrive(false));
-    els.saveDriveBtn.addEventListener('click', () => saveToDrive());
-    els.exportJsonBtn.addEventListener('click', downloadJsonLocally);
-    els.exportPdfBtn.addEventListener('click', exportAnnotatedPdf);
-    els.calcYearTypeBtn.addEventListener('click', openYearTypeSummaryModal);
-
-    els.closeSummaryModalBtn.addEventListener('click', () => {
-      els.summaryModalBackdrop.classList.remove('open');
-    });
-    els.summaryModalBackdrop.addEventListener('click', (e) => {
-      if (e.target === els.summaryModalBackdrop) {
-        els.summaryModalBackdrop.classList.remove('open');
-      }
-    });
-    els.copySummaryCsvBtn.addEventListener('click', async () => {
-      if (lastSummaryRows.length === 0) return;
-      const csvLines = ['消火器の種類,製造年,本数'];
-      for (const r of lastSummaryRows) {
-        csvLines.push(`"${r.type}","${r.year}",${r.count}`);
-      }
-      try {
-        await navigator.clipboard.writeText(csvLines.join('\n'));
-        alert('集計結果をCSV形式でコピーしました。');
-      } catch {
-        alert('クリップボードへのコピーに失敗しました。');
-      }
-    });
-
-    els.gasUrlInput.addEventListener('change', () => {
-      state.gasUrl = els.gasUrlInput.value.trim();
-      localStorage.setItem(DEFAULT_GAS_URL_STORAGE_KEY, state.gasUrl);
-      updateDriveStatus(state.gasUrl ? 'GAS URL保存済' : '未連携');
-    });
-
-    async function handleViewportChange() {
-      if (state.pdfDoc && state.isFitToScreen) {
-        state.renderScale = await computeFitScale();
-        updateZoomLabel();
-        await renderAllPages();
-      } else if (state.activeHitIndex >= 0 && state.hits[state.activeHitIndex]) {
-        positionQuickBarBesideElement(state.hits[state.activeHitIndex].el);
-      }
-    }
-
-    window.addEventListener('resize', handleViewportChange);
-    window.addEventListener('orientationchange', () => {
-      setTimeout(handleViewportChange, 180);
-    });
-    if (window.visualViewport) {
-      window.visualViewport.addEventListener('resize', () => {
-        if (state.activeHitIndex >= 0 && state.hits[state.activeHitIndex]) {
-          positionQuickBarBesideElement(state.hits[state.activeHitIndex].el);
-        }
-      });
-    }
-
-    window.addEventListener('scroll', () => {
-      if (state.activeHitIndex >= 0 && state.hits[state.activeHitIndex]) {
-        positionQuickBarBesideElement(state.hits[state.activeHitIndex].el);
-      }
-    }, { passive: true });
-
-    document.addEventListener('click', (e) => {
-      if (!e.target.closest('.quick-bar') && !e.target.closest('.hit-box') && !e.target.closest('.anno-mark') && !e.target.closest('.anno-circle')) {
-        hideQuickBar();
-      }
-    });
-
-
-    els.viewModeBtn.addEventListener('click', () => {
-      state.pageByPageMode = !state.pageByPageMode;
-      applyPageVisibility();
-      if (state.pageByPageMode) {
-        window.scrollTo({ left: 0, top: 0, behavior: 'auto' });
-      }
-    });
-
-    els.prevPageBtn.addEventListener('click', () => {
-      goToPage(state.currentPageIndex - 1, true);
-    });
-
-    els.nextPageBtn.addEventListener('click', () => {
-      goToPage(state.currentPageIndex + 1, true);
-    });
-
-    // 画面左端（28px以内）からの右スワイプで前ページへ戻るアプリ風ジェスチャー
-    let edgeTouchStartX = null;
-    let edgeTouchStartY = null;
-    document.addEventListener('touchstart', (e) => {
-      if (!state.pageByPageMode || state.pages.length <= 1) return;
-      if (e.touches && e.touches.length === 1) {
-        const t = e.touches[0];
-        if (t.clientX <= 28) {
-          edgeTouchStartX = t.clientX;
-          edgeTouchStartY = t.clientY;
-        } else {
-          edgeTouchStartX = null;
-          edgeTouchStartY = null;
-        }
-      }
-    }, { passive: true });
-
-    document.addEventListener('touchend', (e) => {
-      if (edgeTouchStartX === null || edgeTouchStartY === null) return;
-      const ch = e.changedTouches && e.changedTouches[0];
-      if (ch) {
-        const dx = ch.clientX - edgeTouchStartX;
-        const dy = Math.abs(ch.clientY - edgeTouchStartY);
-        if (dx > 75 && dy < 60 && state.currentPageIndex > 0) {
-          goToPage(state.currentPageIndex - 1, true);
-        }
-      }
-      edgeTouchStartX = null;
-      edgeTouchStartY = null;
-    }, { passive: true });
-
-
-    els.backToStartBtn.addEventListener('click', () => {
-      showStartScreen();
-    });
-
-    els.startDropzone.addEventListener('click', (e) => {
-      if (e.target !== els.openPdfBtn) {
-        els.pdfFileInput.click();
-      }
-    });
-
-    els.startDropzone.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      els.startDropzone.classList.add('dragover');
-    });
-
-    els.startDropzone.addEventListener('dragleave', () => {
-      els.startDropzone.classList.remove('dragover');
-    });
-
-    els.startDropzone.addEventListener('drop', async (e) => {
-      e.preventDefault();
-      els.startDropzone.classList.remove('dragover');
-      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-      if (file) await loadPdfFromFile(file);
-    });
-
-    initGasUrl();
   </script>
 </body>
 </html>
