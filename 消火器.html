@@ -30,27 +30,90 @@
       align-items: center;
       justify-content: center;
       height: 100%;
-      padding: 24px;
+      padding: 18px;
       text-align: center;
+      overflow-y: auto;
     }
     .upload-card {
       background: #334155;
       border: 2px dashed #64748b;
       border-radius: 16px;
-      padding: 40px 24px;
+      padding: 24px 18px;
       width: 100%;
-      max-width: 440px;
+      max-width: 480px;
     }
+    .factory-btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .factory-btn {
+      flex: 1;
+      background: #0284c7;
+      color: #fff;
+      border: none;
+      font-size: 16px;
+      font-weight: bold;
+      padding: 13px 10px;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.35);
+    }
+    .factory-btn.f2 {
+      background: #0d9488;
+      box-shadow: 0 4px 12px rgba(13, 148, 136, 0.35);
+    }
+    .factory-btn.active {
+      outline: 3px solid #facc15;
+    }
+
+    .file-list-box {
+      margin-top: 14px;
+      background: #1e293b;
+      border: 1px solid #475569;
+      border-radius: 12px;
+      max-height: 240px;
+      overflow-y: auto;
+      text-align: left;
+      padding: 6px;
+      display: none;
+    }
+    .file-item-btn {
+      width: 100%;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid #334155;
+      color: #f8fafc;
+      padding: 9px 10px;
+      font-size: 13px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .file-item-btn:last-child { border-bottom: none; }
+    .file-item-btn:active { background: #334155; }
+    .file-tag {
+      font-size: 10px;
+      background: #475569;
+      color: #e2e8f0;
+      padding: 2px 6px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+
     .upload-btn {
       display: inline-block;
       background: #2563eb;
       color: #fff;
-      font-size: 18px;
+      font-size: 15px;
       font-weight: bold;
-      padding: 16px 28px;
+      padding: 12px 20px;
       border-radius: 12px;
       cursor: pointer;
-      margin-top: 16px;
+      margin-top: 14px;
       box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
     }
     #file-input { display: none; }
@@ -62,7 +125,6 @@
       width: 100%;
     }
 
-    /* ▼ 上部ツールバー（中央寄せ） ▼ */
     .top-bar {
       display: flex;
       justify-content: center;
@@ -137,7 +199,6 @@
       font-size: 12px;
     }
 
-    /* PDF表示エリア */
     .viewer-area {
       flex: 1;
       position: relative;
@@ -162,7 +223,6 @@
       cursor: pointer;
     }
 
-    /* 拡大・縮小フローティングボタン */
     .zoom-controls {
       position: absolute;
       right: 14px;
@@ -192,7 +252,6 @@
       height: 26px;
     }
 
-    /* ▼ 下部ツールバー（中央寄せ・本数出力追加） ▼ */
     .bottom-bar {
       display: flex;
       justify-content: center;
@@ -238,7 +297,6 @@
       padding: 9px 13px;
     }
 
-    /* ヒット文字と被らない確認ダイアログ */
     #action-modal {
       display: none;
       position: fixed;
@@ -323,7 +381,6 @@
       padding: 9px 16px;
     }
 
-    /* ▼ 本数出力モーダル ▼ */
     #count-modal {
       display: none;
       position: fixed;
@@ -396,13 +453,23 @@
 
   <div id="upload-screen">
     <div class="upload-card">
-      <div style="font-size: 40px; margin-bottom: 12px;">📄</div>
-      <h2 style="margin: 0 0 8px 0; font-size: 20px;">PDFファイルを選択</h2>
-      <p style="margin: 0; font-size: 14px; color: #cbd5e1;">
-        Googleドライブまたは端末内のPDFを読み込みます
+      <div style="font-size: 36px; margin-bottom: 8px;">📄</div>
+      <h2 style="margin: 0 0 6px 0; font-size: 19px;">消火器点検 PDF 選択</h2>
+      <p style="margin: 0; font-size: 13px; color: #cbd5e1;">
+        1工場側・2工場側の帳票を選択するか、端末/ドライブから開きます
       </p>
-      <label class="upload-btn" for="file-input">ファイルを開く</label>
-      <input type="file" id="file-input" accept="application/pdf" />
+
+      <div class="factory-btn-row">
+        <button class="factory-btn" id="btn-factory-1">1工場側</button>
+        <button class="factory-btn f2" id="btn-factory-2">2工場側</button>
+      </div>
+
+      <div class="file-list-box" id="factory-file-list"></div>
+
+      <div>
+        <label class="upload-btn" for="file-input">端末 / ドライブからPDFを開く</label>
+        <input type="file" id="file-input" accept="application/pdf" />
+      </div>
     </div>
   </div>
 
@@ -448,7 +515,6 @@
     </div>
   </div>
 
-  <!-- ヒット文字と被らない確認ダイアログ -->
   <div id="action-modal" class="pos-bottom">
     <div class="modal-card">
       <div class="modal-header">
@@ -468,7 +534,6 @@
     </div>
   </div>
 
-  <!-- 本数出力モーダル -->
   <div id="count-modal">
     <div class="count-card">
       <div class="count-header">
@@ -485,6 +550,41 @@
 
   <script>
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+    // 1工場側 一覧
+    const FACTORY_1_FILES = [
+      '消火器具エコセンター.pdf',
+      '消火器具プレス工場.pdf',
+      '消火器具ボデー工場.pdf',
+      '消火器具監査工場.pdf',
+      '消火器具監査工場周辺.pdf',
+      '消火器具事務所棟他.pdf',
+      '消火器具樹脂成形工場.pdf',
+      '消火器具樹脂塗装工場.pdf',
+      '消火器具組立工場.pdf',
+      '消火器具第１エネルギーセンター.pdf',
+      '消火器具第２エネルギーセンター.pdf',
+      '消火器具塗装工場.pdf',
+      '消火器具塗装工場２Ｆ.pdf',
+      '消火器具塗装工場メザニンＦ.pdf',
+      '消火器具排水処理場.pdf',
+      '消火器具搬送ブリッジ.pdf',
+      '消火器具部品塗装工場.pdf'
+    ];
+
+    // 2工場側 一覧
+    const FACTORY_2_FILES = [
+      '消火器具更衣室・完成車ヤード・シャワーテスター他周辺.pdf',
+      '消火器具事務所・食堂棟.pdf',
+      '消火器具樹脂外板工場 第２ステップ.pdf',
+      '消火器具樹脂外板工場.pdf',
+      '消火器具第２ボデー工場.pdf',
+      '消火器具第２組立工場 中２階.pdf',
+      '消火器具第２組立工場.pdf',
+      '消火器具第２塗装工場 メザニン階.pdf',
+      '消火器具第２塗装工場 モニター階.pdf',
+      '消火器具第２塗装工場.pdf'
+    ];
 
     let originalPdfBytes = null;
     let originalFileName = 'checked.pdf';
@@ -513,13 +613,60 @@
     const viewerArea = document.getElementById('viewer-area');
     const pdfCtx = pdfCanvas.getContext('2d');
     const overlayCtx = overlayCanvas.getContext('2d');
+    const fileListBox = document.getElementById('factory-file-list');
+
+    document.getElementById('btn-factory-1').addEventListener('click', () => {
+      renderFactoryList('1工場', FACTORY_1_FILES, 'btn-factory-1');
+    });
+    document.getElementById('btn-factory-2').addEventListener('click', () => {
+      renderFactoryList('2工場', FACTORY_2_FILES, 'btn-factory-2');
+    });
+
+    function renderFactoryList(folderLabel, files, activeBtnId) {
+      document.getElementById('btn-factory-1').classList.toggle('active', activeBtnId === 'btn-factory-1');
+      document.getElementById('btn-factory-2').classList.toggle('active', activeBtnId === 'btn-factory-2');
+
+      fileListBox.style.display = 'block';
+      fileListBox.innerHTML = '';
+
+      files.forEach((fname) => {
+        const btn = document.createElement('button');
+        btn.className = 'file-item-btn';
+        btn.innerHTML = `<span>${fname}</span><span class="file-tag">${folderLabel}</span>`;
+        btn.addEventListener('click', () => loadFromRepoOrPicker(folderLabel, fname));
+        fileListBox.appendChild(btn);
+      });
+    }
+
+    async function loadFromRepoOrPicker(folderLabel, fname) {
+      const repoPath = `./pdfs/${encodeURIComponent(folderLabel)}/${encodeURIComponent(fname)}`;
+      try {
+        const res = await fetch(repoPath);
+        if (res.ok) {
+          const buf = await res.arrayBuffer();
+          await initializePdfFromBuffer(buf, fname);
+          return;
+        }
+      } catch (_) {}
+      originalFileName = fname.replace(/\.pdf$/i, '') + '_済.pdf';
+      fileInput.click();
+    }
 
     fileInput.addEventListener('change', async (e) => {
       const file = e.target.files[0];
       if (!file) return;
       originalFileName = file.name.replace(/\.pdf$/i, '') + '_済.pdf';
       const arrayBuffer = await file.arrayBuffer();
+      await initializePdfFromBuffer(arrayBuffer, originalFileName);
+    });
+
+    async function initializePdfFromBuffer(arrayBuffer, outName) {
+      originalFileName = outName.endsWith('_済.pdf') ? outName : outName.replace(/\.pdf$/i, '') + '_済.pdf';
       originalPdfBytes = new Uint8Array(arrayBuffer);
+      annotations.clear();
+      searchHits = [];
+      currentHitIndex = -1;
+      closeModal();
 
       pdfDoc = await pdfjsLib.getDocument({ data: originalPdfBytes.slice() }).promise;
       totalPages = pdfDoc.numPages;
@@ -531,7 +678,7 @@
       currentPage = 1;
       resetZoomPan();
       await renderPage(currentPage);
-    });
+    }
 
     async function extractAllTextCoordinates() {
       allTextItems = [];
@@ -566,7 +713,6 @@
       }
     }
 
-    // ▼ 本数出力（3ページ目以降の一覧表から種類・年数別に集計） ▼
     document.getElementById('count-btn').addEventListener('click', () => {
       const targetItems = allTextItems.filter(it => it.pageNum >= 3);
       if (targetItems.length === 0) {
@@ -574,12 +720,10 @@
         return;
       }
 
-      // ページごと・行(Y座標)ごとにアイテムをグルーピング
       const rowsByPage = new Map();
       for (const it of targetItems) {
         if (!rowsByPage.has(it.pageNum)) rowsByPage.set(it.pageNum, []);
         const rows = rowsByPage.get(it.pageNum);
-        // 同じ行（Y座標の差が 5pt 以内）を探す
         let matchedRow = rows.find(r => Math.abs(r.y - it.y) <= 5);
         if (!matchedRow) {
           matchedRow = { y: it.y, items: [] };
@@ -588,26 +732,21 @@
         matchedRow.items.push(it);
       }
 
-      // 集計構造: Map<種別, { total: number, years: Map<年, number> }>
       const summary = new Map();
       let grandTotal = 0;
 
       for (const [, rows] of rowsByPage.entries()) {
         for (const row of rows) {
-          // X座標順にソート
           const sorted = row.items.sort((a, b) => a.x - b.x);
           const texts = sorted.map(s => s.str.trim());
 
-          // 行内に4桁の西暦（1980〜2035）が含まれる行をデータ行とみなす
           const yearToken = texts.find(t => /^(19\d\d|20[0-3]\d)$/.test(t));
           if (!yearToken) continue;
 
-          // 種別候補（消火器の種別表記：ABC-10蓄圧、CO2-7、泡、強化液、水、粉末などのパターン）
           const typeToken = texts.find(t =>
             /(ABC|CO2|蓄圧|加圧|粉末|泡|強化液|二酸化炭素|ハロゲン|水|消火器)/.test(t) &&
             !/^(消火器|種\s*別|消火器一覧表)/.test(t)
           );
-
           if (!typeToken) continue;
 
           const typeKey = typeToken.replace(/\s+/g, '');
