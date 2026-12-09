@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>工事・点検 写真台帳作成アプリ</title>
+<style>
+  :root {
+    --primary: #1e40af;
+    --primary-hover: #1e3a8a;
+    --bg: #f1f5f9;
+    --border: #334155;
+    --light-border: #cbd5e1;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+    background-color: var(--bg);
+    color: #0f172a;
+  }
+
+  /* ツールバー（画面操作用・印刷時は非表示） */
+  .toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    background: #0f172a;
+    color: #fff;
+    padding: 10px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+
+  .toolbar-title {
+    font-weight: bold;
+    font-size: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .toolbar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .btn {
+    border: none;
+    border-radius: 6px;
+    padding: 8px 14px;
+    font-size: 0.85rem;
+    font-weight: bold;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: 0.15s;
+  }
+
+  .btn-primary { background: #2563eb; color: #fff; }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-success { background: #059669; color: #fff; }
+  .btn-success:hover { background: #047857; }
+  .btn-warning { background: #d97706; color: #fff; }
+  .btn-warning:hover { background: #b45309; }
+  .btn-danger { background: #dc2626; color: #fff; }
+  .btn-danger:hover { background: #b91c1c; }
+  .btn-outline { background: #334155; color: #fff; }
+  .btn-outline:hover { background: #475569; }
+
+  /* ワークスペース */
+  .workspace {
+    padding: 20px 10px 60px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+  }
+
+  /* A4ページ共通設定 (210mm x 297mm) */
+  .a4-page {
+    width: 210mm;
+    height: 297mm;
+    background: #fff;
+    padding: 12mm 14mm;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    page-break-after: always;
+    break-after: page;
+  }
+
+  .a4-page:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+
+  /* 表紙デザイン */
+  .cover-page {
+    justify-content: space-between;
+    border: 2px solid #0f172a;
+    margin: 0;
+  }
+
+  .cover-inner {
+    border: 1px solid #0f172a;
+    height: 100%;
+    padding: 20mm 16mm;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .cover-header {
+    text-align: center;
+    margin-top: 15mm;
+  }
+
+  .cover-subtitle-input {
+    width: 100%;
+    text-align: center;
+    font-size: 14pt;
+    border: 1px dashed #cbd5e1;
+    padding: 4px;
+    margin-bottom: 8mm;
+    color: #334155;
+  }
+
+  .cover-title-input {
+    width: 100%;
+    text-align: center;
+    font-size: 28pt;
+    font-weight: bold;
+    letter-spacing: 0.15em;
+    border: 1px dashed #cbd5e1;
+    padding: 8px;
+  }
+
+  .cover-project-box {
+    margin: 15mm 0;
+    border-top: 2px solid #0f172a;
+    border-bottom: 2px solid #0f172a;
+    padding: 10mm 0;
+  }
+
+  .cover-project-label {
+    font-size: 11pt;
+    color: #475569;
+    margin-bottom: 4mm;
+    text-align: center;
+  }
+
+  .cover-project-input {
+    width: 100%;
+    text-align: center;
+    font-size: 20pt;
+    font-weight: bold;
+    border: 1px dashed #cbd5e1;
+    padding: 6px;
+    resize: none;
+  }
+
+  .cover-meta-table {
+    width: 85%;
+    margin: 0 auto 10mm;
+    border-collapse: collapse;
+  }
+
+  .cover-meta-table th,
+  .cover-meta-table td {
+    border-bottom: 1px solid #64748b;
+    padding: 8px 6px;
+    font-size: 12pt;
+  }
+
+  .cover-meta-table th {
+    width: 32%;
+    text-align: left;
+    font-weight: normal;
+    color: #334155;
+  }
+
+  .cover-meta-table input {
+    width: 100%;
+    font-size: 12pt;
+    border: 1px dashed #cbd5e1;
+    padding: 3px 6px;
+  }
+
+  /* 写真台帳ページ */
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2px solid #0f172a;
+    padding-bottom: 4px;
+    margin-bottom: 8px;
+    font-size: 10pt;
+  }
+
+  .page-header-title {
+    font-weight: bold;
+    font-size: 11pt;
+  }
+
+  .page-controls {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .photo-rows-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  /* 各写真段（上段：作業前、中段：作業中、下段：作業後） */
+  .photo-row {
+    flex: 1;
+    display: flex;
+    border: 1.5px solid #0f172a;
+    height: calc((100% - 16px) / 3);
+    min-height: 0;
+  }
+
+  /* 左側：写真エリア */
+  .photo-box {
+    width: 56%;
+    border-right: 1.5px solid #0f172a;
+    position: relative;
+    background: #f8fafc;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .phase-badge {
+    position: absolute;
+    top: 0;
+    left: 0;
+    background: #0f172a;
+    color: #fff;
+    font-size: 9pt;
+    font-weight: bold;
+    padding: 3px 10px;
+    z-index: 10;
+  }
+
+  .phase-badge.before { background: #1e40af; }
+  .phase-badge.during { background: #b45309; }
+  .phase-badge.after  { background: #047857; }
+
+  .photo-preview {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: none;
+  }
+
+  .photo-preview.has-image {
+    display: block;
+  }
+
+  .photo-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    color: #64748b;
+    padding: 10px;
+    text-align: center;
+  }
+
+  .camera-trigger-btn {
+    background: #fff;
+    border: 2px solid #2563eb;
+    color: #2563eb;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 0.9rem;
+    font-weight: bold;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+  }
+
+  .camera-trigger-btn:hover {
+    background: #eff6ff;
+  }
+
+  .photo-overlay-actions {
+    position: absolute;
+    bottom: 6px;
+    right: 6px;
+    display: flex;
+    gap: 4px;
+    z-index: 10;
+  }
+
+  .mini-btn {
+    background: rgba(15, 23, 42, 0.8);
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    padding: 4px 8px;
+    font-size: 0.75rem;
+    cursor: pointer;
+  }
+
+  .mini-btn:hover {
+    background: #0f172a;
+  }
+
+  /* 右側：情報入力テーブル */
+  .info-box {
+    width: 44%;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .info-table {
+    width: 100%;
+    height: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+
+  .info-table tr {
+    border-bottom: 1px solid #334155;
+  }
+
+  .info-table tr:last-child {
+    border-bottom: none;
+    height: 46%;
+  }
+
+  .info-table th {
+    width: 28%;
+    background: #f1f5f9;
+    border-right: 1px solid #334155;
+    font-size: 8.5pt;
+    font-weight: bold;
+    text-align: center;
+    padding: 3px;
+    color: #1e293b;
+  }
+
+  .info-table td {
+    width: 72%;
+    padding: 2px 4px;
+    vertical-align: middle;
+  }
+
+  .info-table input,
+  .info-table textarea {
+    width: 100%;
+    height: 100%;
+    border: 1px dashed #cbd5e1;
+    border-radius: 2px;
+    font-family: inherit;
+    font-size: 9pt;
+    padding: 3px 4px;
+    color: #0f172a;
+    background: transparent;
+    resize: none;
+  }
+
+  .info-table input:focus,
+  .info-table textarea:focus,
+  .cover-page input:focus,
+  .cover-page textarea:focus {
+    outline: 2px solid #2563eb;
+    background: #eff6ff;
+  }
+
+  .page-footer {
+    text-align: right;
+    font-size: 8.5pt;
+    color: #475569;
+    margin-top: 4px;
+  }
+
+  /* レスポンシブ調整（スマホ画面閲覧時） */
+  @media screen and (max-width: 820px) {
+    .a4-page {
+      width: 100%;
+      height: auto;
+      min-height: 135vw;
+      padding: 10px;
+    }
+    .photo-row {
+      flex-direction: column;
+      height: auto;
+    }
+    .photo-box {
+      width: 100%;
+      height: 210px;
+      border-right: none;
+      border-bottom: 1.5px solid #0f172a;
+    }
+    .info-box {
+      width: 100%;
+    }
+    .info-table tr {
+      height: 34px;
+    }
+    .info-table tr:last-child {
+      height: 70px;
+    }
+  }
+
+  /* 印刷・PDF出力専用スタイル */
+  @media print {
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+
+    body {
+      background: #fff;
+    }
+
+    .toolbar,
+    .no-print,
+    .photo-overlay-actions,
+    .camera-trigger-btn,
+    .photo-placeholder {
+      display: none !important;
+    }
+
+    .workspace {
+      padding: 0;
+      gap: 0;
+    }
+
+    .a4-page {
+      width: 210mm !important;
+      height: 297mm !important;
+      box-shadow: none !important;
+      margin: 0 !important;
+      padding: 12mm 14mm !important;
+    }
+
+    .photo-row {
+      flex-direction: row !important;
+      height: calc((100% - 16px) / 3) !important;
+    }
+
+    .photo-box {
+      width: 56% !important;
+      height: 100% !important;
+      border-right: 1.5px solid #0f172a !important;
+      border-bottom: none !important;
+      background: #fff !important;
+    }
+
+    .info-box {
+      width: 44% !important;
+    }
+
+    /* 入力欄の枠線やプレースホルダーを印刷時に消去 */
+    input, textarea {
+      border: none !important;
+      background: transparent !important;
+      padding: 1px 2px !important;
+    }
+
+    input::placeholder,
+    textarea::placeholder {
+      color: transparent !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+  <!-- 上部操作ツールバー -->
+  <div class="toolbar no-print">
+    <div class="toolbar-title">
+      <span>📷 写真台帳メーカー</span>
+      <span id="saveStatus" style="font-size:0.75rem; font-weight:normal; color:#94a3b8;">(自動保存有効)</span>
+    </div>
+    <div class="toolbar-actions">
+      <button class="btn btn-success" onclick="triggerBulkInsert()">📁 写真をまとめて挿入 (上から順)</button>
+      <button class="btn btn-primary" onclick="addPage()">＋ ページ追加</button>
+      <button class="btn btn-outline" onclick="syncSiteNameToAll()">🔄 現場名を全欄に反映</button>
+      <button class="btn btn-warning" onclick="window.print()">🖨️ PDF保存 / 印刷</button>
+      <button class="btn btn-danger" onclick="resetAllData()">🗑️ 全消去</button>
+    </div>
+  </div>
+
+  <!-- 一括写真選択用の隠しinput -->
+  <input type="file" id="bulkFileInput" accept="image/*" multiple style="display:none" onchange="handleBulkFiles(event)">
+
+  <!-- メイン作業領域（表紙 ＋ 写真台帳ページ群） -->
+  <div class="workspace" id="workspace">
+    <!-- 表紙（1ページ目） -->
+    <div class="a4-page cover-page" id="coverPage">
+      <div class="cover-inner">
+        <div class="cover-header">
+          <input type="text" id="coverSubtitle" class="cover-subtitle-input" value="消防用設備等点検・工事記録" placeholder="サブタイトルを入力" oninput="saveState()">
+          <input type="text" id="coverTitle" class="cover-title-input" value="写 真 台 帳" placeholder="タイトルを入力" oninput="saveState()">
+        </div>
+
+        <div class="cover-project-box">
+          <div class="cover-project-label">現場名・対象建物名</div>
+          <textarea id="coverProjectName" class="cover-project-input" rows="2" placeholder="例：〇〇ビル 消防用設備点検・改修工事" oninput="saveState()"></textarea>
+        </div>
+
+        <table class="cover-meta-table">
+          <tr>
+            <th>作業日時・工期</th>
+            <td><input type="text" id="coverDate" placeholder="例：2026年12月9日" oninput="saveState()"></td>
+          </tr>
+          <tr>
+            <th>施工・点検場所</th>
+            <td><input type="text" id="coverLocation" placeholder="例：兵庫県尼崎市〇〇町1-2-3" oninput="saveState()"></td>
+          </tr>
+          <tr>
+            <th>施工会社・事業所</th>
+            <td><input type="text" id="coverCompany" placeholder="例：大空防災" oninput="saveState()"></td>
+          </tr>
+          <tr>
+            <th>担当者・点検者</th>
+            <td><input type="text" id="coverStaff" placeholder="例：田端 祐希" oninput="saveState()"></td>
+          </tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- 写真台帳ページがここに動的生成されます -->
+    <div id="pagesContainer" style="display:contents;"></div>
+  </div>
+
+<script>
+  const PHASES = [
+    { key: 'before', label: '作業前', badgeClass: 'before' },
+    { key: 'during', label: '作業中', badgeClass: 'during' },
+    { key: 'after',  label: '作業後', badgeClass: 'after' }
+  ];
+
+  // 作業前(rowIdx=0)の入力と連動させる項目
+  const SYNC_FIELDS = ['siteName', 'location', 'content'];
+
+  // アプリ状態データ
+  let appData = {
+    cover: {
+      subtitle: '消防用設備等点検・工事記録',
+      title: '写 真 台 帳',
+      projectName: '',
+      date: '',
+      location: '',
+      company: '',
+      staff: ''
+    },
+    pages: []
+  };
+
+  // IndexedDB設定（大量の写真データ保存用）
+  const DB_NAME = 'PhotoLedgerDB_v1';
+  const STORE_NAME = 'ledgerStore';
+  let db = null;
+
+  function initDB() {
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open(DB_NAME, 1);
+      request.onupgradeneeded = (e) => {
+        const database = e.target.result;
+        if (!database.objectStoreNames.contains(STORE_NAME)) {
+          database.createObjectStore(STORE_NAME);
+        }
+      };
+      request.onsuccess = (e) => {
+        db = e.target.result;
+        resolve(db);
+      };
+      request.onerror = (e) => reject(e);
+    });
+  }
+
+  async function saveState() {
+    appData.cover = {
+      subtitle: document.getElementById('coverSubtitle').value,
+      title: document.getElementById('coverTitle').value,
+      projectName: document.getElementById('coverProjectName').value,
+      date: document.getElementById('coverDate').value,
+      location: document.getElementById('coverLocation').value,
+      company: document.getElementById('coverCompany').value,
+      staff: document.getElementById('coverStaff').value
+    };
+
+    if (!db) return;
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    const store = tx.objectStore(STORE_NAME);
+    store.put(appData, 'currentLedger');
+
+    const statusEl = document.getElementById('saveStatus');
+    statusEl.textContent = '保存しました ✓';
+    statusEl.style.color = '#34d399';
+    setTimeout(() => {
+      statusEl.textContent = '(自動保存有効)';
+      statusEl.style.color = '#94a3b8';
+    }, 1500);
+  }
+
+  function loadState() {
+    return new Promise((resolve) => {
+      if (!db) return resolve(null);
+      const tx = db.transaction(STORE_NAME, 'readonly');
+      const store = tx.objectStore(STORE_NAME);
+      const req = store.get('currentLedger');
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => resolve(null);
+    });
+  }
+
+  // 新規ページデータ生成（1ページ3枠：作業前・作業中・作業後）
+  function createEmptyPageData() {
+    const defaultSite = document.getElementById('coverProjectName')?.value || '';
+    const todayStr = getTodayFormatted();
+    return {
+      id: 'page_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      rows: [
+        { phase: '作業前', image: '', siteName: defaultSite, dateTime: todayStr, location: '', content: '' },
+        { phase: '作業中', image: '', siteName: defaultSite, dateTime: todayStr, location: '', content: '' },
+        { phase: '作業後', image: '', siteName: defaultSite, dateTime: todayStr, location: '', content: '' }
+      ]
+    };
+  }
+
+  function getTodayFormatted() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}/${m}/${d}`;
+  }
+
+  // 画像リサイズ圧縮処理（スマホ高画質写真の軽量化）
+  function compressImage(file, maxWidth = 1280, quality = 0.8) {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          let w = img.width;
+          let h = img.height;
+          if (w > maxWidth || h > maxWidth) {
+            if (w > h) {
+              h = Math.round((h * maxWidth) / w);
+              w = maxWidth;
+            } else {
+              w = Math.round((w * maxWidth) / h);
+              h = maxWidth;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // 画面レンダリング
+  function renderPages() {
+    const container = document.getElementById('pagesContainer');
+    container.innerHTML = '';
+
+    appData.pages.forEach((page, pageIdx) => {
+      const pageEl = document.createElement('div');
+      pageEl.className = 'a4-page';
+
+      let rowsHtml = '';
+      page.rows.forEach((row, rowIdx) => {
+        const phaseInfo = PHASES[rowIdx] || PHASES[0];
+        const hasImg = Boolean(row.image);
+
+        rowsHtml += `
+          <div class="photo-row">
+            <!-- 左側：写真表示＆カメラボタン -->
+            <div class="photo-box">
+              <div class="phase-badge ${phaseInfo.badgeClass}">${phaseInfo.label}</div>
+              <img src="${row.image || ''}" class="photo-preview ${hasImg ? 'has-image' : ''}" id="img_${pageIdx}_${rowIdx}" alt="${phaseInfo.label}">
+              
+              ${!hasImg ? `
+                <div class="photo-placeholder">
+                  <button type="button" class="camera-trigger-btn" onclick="openSinglePicker(${pageIdx}, ${rowIdx})">
+                    <span style="font-size:1.3rem;">📷</span> 撮影 / 写真選択
+                  </button>
+                  <span style="font-size:0.75rem;">${phaseInfo.label}の写真をセット</span>
+                </div>
+              ` : `
+                <div class="photo-overlay-actions no-print">
+                  <button type="button" class="mini-btn" onclick="openSinglePicker(${pageIdx}, ${rowIdx})">📷 変更</button>
+                  <button type="button" class="mini-btn" style="background:rgba(220,38,38,0.85);" onclick="removePhoto(${pageIdx}, ${rowIdx})">✕ 削除</button>
+                </div>
+              `}
+              <input type="file" accept="image/*" id="file_${pageIdx}_${rowIdx}" style="display:none" onchange="handleSingleFile(event, ${pageIdx}, ${rowIdx})">
+            </div>
+
+            <!-- 右側：現場名・日時・撮影場所・撮影内容 -->
+            <div class="info-box">
+              <table class="info-table">
+                <tr>
+                  <th>現場名</th>
+                  <td>
+                    <input type="text" id="input_${pageIdx}_${rowIdx}_siteName" value="${escapeHtml(row.siteName)}" placeholder="現場名を入力"
+                      oninput="updateField(${pageIdx}, ${rowIdx}, 'siteName', this.value)">
+                  </td>
+                </tr>
+                <tr>
+                  <th>日時</th>
+                  <td>
+                    <input type="text" id="input_${pageIdx}_${rowIdx}_dateTime" value="${escapeHtml(row.dateTime)}" placeholder="YYYY/MM/DD HH:MM"
+                      oninput="updateField(${pageIdx}, ${rowIdx}, 'dateTime', this.value)">
+                  </td>
+                </tr>
+                <tr>
+                  <th>撮影場所</th>
+                  <td>
+                    <input type="text" id="input_${pageIdx}_${rowIdx}_location" value="${escapeHtml(row.location)}" placeholder="例：1階 廊下・ポンプ室"
+                      oninput="updateField(${pageIdx}, ${rowIdx}, 'location', this.value)">
+                  </td>
+                </tr>
+                <tr>
+                  <th>撮影内容</th>
+                  <td>
+                    <textarea id="input_${pageIdx}_${rowIdx}_content" placeholder="作業・点検内容を入力"
+                      oninput="updateField(${pageIdx}, ${rowIdx}, 'content', this.value)">${escapeHtml(row.content)}</textarea>
+                  </td>
+                </tr>
+              </table>
+            </div>
+          </div>
+        `;
+      });
+
+      pageEl.innerHTML = `
+        <div class="page-header">
+          <div class="page-header-title">工事・点検 写真台帳</div>
+          <div class="page-controls no-print">
+            ${appData.pages.length > 1 ? `<button type="button" class="mini-btn" style="background:#dc2626;" onclick="deletePage(${pageIdx})">このページを削除</button>` : ''}
+          </div>
+        </div>
+        <div class="photo-rows-container">
+          ${rowsHtml}
+        </div>
+        <div class="page-footer">Page ${pageIdx + 1} / ${appData.pages.length}</div>
+      `;
+
+      container.appendChild(pageEl);
+    });
+  }
+
+  function escapeHtml(str) {
+    if (!str) return '';
+    return str
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  // テキスト項目更新（作業前=rowIdx 0 の現場名・撮影場所・撮影内容は同ページの中・後へ自動反映）
+  function updateField(pageIdx, rowIdx, field, value) {
+    appData.pages[pageIdx].rows[rowIdx][field] = value;
+
+    if (rowIdx === 0 && SYNC_FIELDS.includes(field)) {
+      for (let targetRowIdx = 1; targetRowIdx < appData.pages[pageIdx].rows.length; targetRowIdx++) {
+        appData.pages[pageIdx].rows[targetRowIdx][field] = value;
+        const targetEl = document.getElementById(`input_${pageIdx}_${targetRowIdx}_${field}`);
+        if (targetEl) {
+          targetEl.value = value;
+        }
+      }
+    }
+
+    saveState();
+  }
+
+  // 個別カメラ・写真選択トリガー
+  function openSinglePicker(pageIdx, rowIdx) {
+    document.getElementById(`file_${pageIdx}_${rowIdx}`).click();
+  }
+
+  // 個別写真読み込み
+  async function handleSingleFile(event, pageIdx, rowIdx) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const compressedDataUrl = await compressImage(file);
+    appData.pages[pageIdx].rows[rowIdx].image = compressedDataUrl;
+
+    if (!appData.pages[pageIdx].rows[rowIdx].dateTime) {
+      appData.pages[pageIdx].rows[rowIdx].dateTime = getTodayFormatted();
+    }
+
+    const coverSite = document.getElementById('coverProjectName').value;
+    if (!appData.pages[pageIdx].rows[rowIdx].siteName && coverSite) {
+      appData.pages[pageIdx].rows[rowIdx].siteName = coverSite;
+      if (rowIdx === 0) {
+        appData.pages[pageIdx].rows[1].siteName = coverSite;
+        appData.pages[pageIdx].rows[2].siteName = coverSite;
+      }
+    }
+
+    renderPages();
+    saveState();
+  }
+
+  // 写真削除
+  function removePhoto(pageIdx, rowIdx) {
+    appData.pages[pageIdx].rows[rowIdx].image = '';
+    renderPages();
+    saveState();
+  }
+
+  // 一括写真挿入（上から順番に空き枠へ自動割り当て、足りなければ自動ページ追加）
+  function triggerBulkInsert() {
+    document.getElementById('bulkFileInput').click();
+  }
+
+  async function handleBulkFiles(event) {
+    const files = Array.from(event.target.files);
+    if (files.length === 0) return;
+
+    const coverSite = document.getElementById('coverProjectName').value;
+    const todayStr = getTodayFormatted();
+
+    for (const file of files) {
+      const compressedDataUrl = await compressImage(file);
+
+      let placed = false;
+      for (let p = 0; p < appData.pages.length; p++) {
+        for (let r = 0; r < appData.pages[p].rows.length; r++) {
+          if (!appData.pages[p].rows[r].image) {
+            appData.pages[p].rows[r].image = compressedDataUrl;
+            if (!appData.pages[p].rows[r].siteName && coverSite) {
+              appData.pages[p].rows[r].siteName = coverSite;
+            }
+            if (!appData.pages[p].rows[r].dateTime) {
+              appData.pages[p].rows[r].dateTime = todayStr;
+            }
+            placed = true;
+            break;
+          }
+        }
+        if (placed) break;
+      }
+
+      if (!placed) {
+        const newPage = createEmptyPageData();
+        newPage.rows[0].image = compressedDataUrl;
+        if (coverSite) {
+          newPage.rows[0].siteName = coverSite;
+          newPage.rows[1].siteName = coverSite;
+          newPage.rows[2].siteName = coverSite;
+        }
+        appData.pages.push(newPage);
+      }
+    }
+
+    event.target.value = '';
+    renderPages();
+    saveState();
+  }
+
+  // ページ手動追加
+  function addPage() {
+    appData.pages.push(createEmptyPageData());
+    renderPages();
+    saveState();
+  }
+
+  // ページ削除
+  function deletePage(pageIdx) {
+    if (!confirm(`${pageIdx + 1}ページ目を削除してもよろしいですか？`)) return;
+    appData.pages.splice(pageIdx, 1);
+    renderPages();
+    saveState();
+  }
+
+  // 表紙の現場名を全写真の「現場名」欄に一括反映
+  function syncSiteNameToAll() {
+    const coverSite = document.getElementById('coverProjectName').value.trim();
+    if (!coverSite) {
+      alert('先に表紙の「現場名・対象建物名」を入力してください。');
+      return;
+    }
+    appData.pages.forEach(page => {
+      page.rows.forEach(row => {
+        row.siteName = coverSite;
+      });
+    });
+    renderPages();
+    saveState();
+  }
+
+  // 全データリセット
+  function resetAllData() {
+    if (!confirm('表紙とすべての写真データを消去して初期状態に戻しますか？')) return;
+    appData = {
+      cover: {
+        subtitle: '消防用設備等点検・工事記録',
+        title: '写 真 台 帳',
+        projectName: '',
+        date: '',
+        location: '',
+        company: '',
+        staff: ''
+      },
+      pages: [createEmptyPageData()]
+    };
+    applyCoverToDOM();
+    renderPages();
+    saveState();
+  }
+
+  function applyCoverToDOM() {
+    document.getElementById('coverSubtitle').value = appData.cover.subtitle || '';
+    document.getElementById('coverTitle').value = appData.cover.title || '';
+    document.getElementById('coverProjectName').value = appData.cover.projectName || '';
+    document.getElementById('coverDate').value = appData.cover.date || '';
+    document.getElementById('coverLocation').value = appData.cover.location || '';
+    document.getElementById('coverCompany').value = appData.cover.company || '';
+    document.getElementById('coverStaff').value = appData.cover.staff || '';
+  }
+
+  // 初期化処理
+  window.addEventListener('DOMContentLoaded', async () => {
+    try {
+      await initDB();
+      const saved = await loadState();
+      if (saved && saved.pages && saved.pages.length > 0) {
+        appData = saved;
+      } else {
+        appData.pages = [createEmptyPageData()];
+      }
+    } catch (e) {
+      appData.pages = [createEmptyPageData()];
+    }
+    applyCoverToDOM();
+    renderPages();
+  });
+</script>
+</body>
+</html>
