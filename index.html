@@ -2,1438 +2,1218 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>DKC点検ポータル</title>
-
-  <!-- iPhone / iPad ホーム画面アイコン・PWA設定 -->
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="DKCポータル" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./icon.png" />
-  <link rel="icon" type="image/png" href="./icon.png" />
-  <meta name="theme-color" content="#F4F6F9" />
-
-  <!-- Excel (.xlsx / .xls / .csv) 読み取り用ライブラリ -->
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PDF 照合・赤丸チェック</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="https://unpkg.com/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js"></script>
 
   <style>
-    :root {
-      --bg-page: #F4F6F9;
-      --bg-card: #FFFFFF;
-      --text-main: #1E293B;
-      --text-sub: #64748B;
-      --border-soft: #E2E8F0;
-      --shadow-card: 0 2px 10px rgba(15, 23, 42, 0.04);
-      --safe-top: env(safe-area-inset-top, 0px);
-      --safe-bottom: env(safe-area-inset-bottom, 0px);
-    }
-
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
     }
-
     html, body {
       margin: 0;
       padding: 0;
-      background-color: var(--bg-page);
-      color: var(--text-main);
-      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
-      line-height: 1.5;
-      min-height: 100vh;
-      overscroll-behavior-y: none;
-    }
-
-    /* ヘッダー（iPhoneノッチ・ステータスバー対応） */
-    .app-header {
-      position: sticky;
-      top: 0;
-      z-index: 50;
-      background: rgba(244, 246, 249, 0.92);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border-bottom: 1px solid rgba(226, 232, 240, 0.8);
-      padding-top: calc(12px + var(--safe-top));
-      padding-bottom: 12px;
-      padding-left: 16px;
-      padding-right: 16px;
-    }
-
-    .header-inner {
-      max-width: 640px;
-      margin: 0 auto;
-    }
-
-    .header-top-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .header-title-group {
-      min-width: 0;
-      flex: 1;
-    }
-
-    .app-title {
-      margin: 0;
-      font-size: 20px;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      color: #0F172A;
-      white-space: nowrap;
+      width: 100%;
+      height: 100%;
       overflow: hidden;
-      text-overflow: ellipsis;
+      background-color: #1e293b;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+      color: #f8fafc;
     }
 
-    .period-bar {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      margin-top: 4px;
-      padding: 4px 10px;
-      background: #FFFFFF;
-      border: 1px solid #DCE4EE;
-      border-radius: 999px;
-      font-size: 13.5px;
-      font-weight: 700;
-      color: #334155;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
-    }
-
-    .edit-period-btn {
-      appearance: none;
-      border: none;
-      background: #F1F5F9;
-      border-radius: 999px;
-      width: 26px;
-      height: 26px;
-      display: inline-flex;
+    #upload-screen {
+      display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
+      height: 100%;
+      padding: 18px;
+      text-align: center;
+      overflow-y: auto;
+    }
+    .upload-card {
+      background: #334155;
+      border: 2px dashed #64748b;
+      border-radius: 16px;
+      padding: 24px 18px;
+      width: 100%;
+      max-width: 480px;
+    }
+    .factory-btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .factory-btn {
+      flex: 1;
+      background: #0284c7;
+      color: #fff;
+      border: none;
+      font-size: 16px;
+      font-weight: bold;
+      padding: 13px 10px;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.35);
+    }
+    .factory-btn.f2 {
+      background: #0d9488;
+      box-shadow: 0 4px 12px rgba(13, 148, 136, 0.35);
+    }
+    .factory-btn.active {
+      outline: 3px solid #facc15;
+    }
+
+    .file-list-box {
+      margin-top: 14px;
+      background: #1e293b;
+      border: 1px solid #475569;
+      border-radius: 12px;
+      max-height: 240px;
+      overflow-y: auto;
+      text-align: left;
+      padding: 6px;
+      display: none;
+    }
+    .file-item-btn {
+      width: 100%;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid #334155;
+      color: #f8fafc;
+      padding: 9px 10px;
       font-size: 13px;
+      text-align: left;
       cursor: pointer;
-      padding: 0;
-      transition: transform 0.12s ease, background-color 0.15s ease;
-    }
-
-    .edit-period-btn:active {
-      transform: scale(0.92);
-      background: #E2E8F0;
-    }
-
-    .back-btn {
-      appearance: none;
-      border: 1px solid #CBD5E1;
-      background: #FFFFFF;
-      color: #1E293B;
-      border-radius: 999px;
-      padding: 7px 14px;
-      font-size: 14px;
-      font-weight: 700;
-      display: inline-flex;
+      display: flex;
+      justify-content: space-between;
       align-items: center;
-      gap: 4px;
-      cursor: pointer;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+      gap: 8px;
+    }
+    .file-item-btn:last-child { border-bottom: none; }
+    .file-item-btn:active { background: #334155; }
+    .file-tag {
+      font-size: 10px;
+      background: #475569;
+      color: #e2e8f0;
+      padding: 2px 6px;
+      border-radius: 6px;
       flex-shrink: 0;
     }
 
-    .back-btn:active {
-      background: #F1F5F9;
-      transform: scale(0.97);
-    }
-
-    /* メインコンテナ */
-    .container {
-      max-width: 640px;
-      margin: 0 auto;
-      padding: 16px 14px calc(36px + var(--safe-bottom));
-    }
-
-    .view {
-      display: none;
-    }
-
-    .view.active {
-      display: block;
-      animation: fadeIn 0.18s ease-out;
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(4px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    /* ホーム：白いセクションカード */
-    .section-card {
-      background: var(--bg-card);
-      border-radius: 20px;
-      padding: 18px 16px 20px;
-      box-shadow: var(--shadow-card);
-      border: 1px solid rgba(226, 232, 240, 0.75);
-      margin-bottom: 16px;
-    }
-
-    .section-heading {
-      margin: 0 0 14px 2px;
-      font-size: 17px;
-      font-weight: 800;
-      color: #1E293B;
-      letter-spacing: 0.02em;
-    }
-
-    .menu-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    /* パステルカラーの大きなカード型ボタン */
-    .portal-btn {
-      width: 100%;
-      text-align: left;
-      border-radius: 16px;
-      padding: 18px 18px;
-      border-width: 1.5px;
-      border-style: solid;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      text-decoration: none;
-      transition: transform 0.12s ease, box-shadow 0.15s ease;
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
-    }
-
-    .portal-btn:active {
-      transform: scale(0.985);
-    }
-
-    .portal-btn-icon {
-      font-size: 26px;
-      line-height: 1.1;
-      margin-bottom: 2px;
-    }
-
-    .portal-btn-title {
-      font-size: 18px;
-      font-weight: 800;
-      color: #0F172A;
-      line-height: 1.3;
-    }
-
-    .portal-btn-desc {
-      font-size: 13px;
-      font-weight: 500;
-      color: #475569;
-      line-height: 1.45;
-    }
-
-    /* テーマ別パステルカラー */
-    .theme-blue {
-      background: #F4F9FF;
-      border-color: #B9D8F8;
-    }
-    .theme-purple {
-      background: #F6F5FF;
-      border-color: #C7C3F9;
-    }
-    .theme-teal {
-      background: #F0FDFA;
-      border-color: #99F6E4;
-    }
-    .theme-mint {
-      background: #F2FBF7;
-      border-color: #A7E3C7;
-    }
-    .theme-amber {
-      background: #FFFDF3;
-      border-color: #F4DC88;
-    }
-    .theme-rose {
-      background: #FFF5F7;
-      border-color: #FBCFE8;
-    }
-
-    /* 共通パネル・ボタン */
-    .panel {
-      background: #FFFFFF;
-      border-radius: 18px;
-      padding: 16px;
-      box-shadow: var(--shadow-card);
-      border: 1px solid #E2E8F0;
-      margin-bottom: 14px;
-    }
-
-    .primary-btn {
-      appearance: none;
-      border: none;
-      background: #2563EB;
-      color: #FFFFFF;
-      font-size: 15px;
-      font-weight: 700;
-      padding: 13px 18px;
-      border-radius: 12px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      width: 100%;
-      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.22);
-    }
-
-    .primary-btn:active {
-      background: #1D4ED8;
-      transform: scale(0.99);
-    }
-
-    .secondary-btn {
-      appearance: none;
-      border: 1px solid #CBD5E1;
-      background: #FFFFFF;
-      color: #1E293B;
-      font-size: 13.5px;
-      font-weight: 700;
-      padding: 9px 13px;
-      border-radius: 10px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-    }
-
-    .secondary-btn:active {
-      background: #F1F5F9;
-    }
-
-    .danger-btn {
-      appearance: none;
-      border: 1px solid #FECACA;
-      background: #FEF2F2;
-      color: #DC2626;
-      font-size: 13px;
-      font-weight: 700;
-      padding: 8px 12px;
-      border-radius: 10px;
-      cursor: pointer;
-    }
-
-    .danger-btn:active {
-      background: #FEE2E2;
-    }
-
-    /* 工程表リスト＆ビューア */
-    .file-list {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .file-item {
-      border: 1.5px solid #E2E8F0;
-      border-radius: 14px;
-      padding: 12px 14px;
-      background: #FAFBFD;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .file-item.active-file {
-      border-color: #60A5FA;
-      background: #F0F7FF;
-    }
-
-    .file-item-header {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .file-name {
-      font-size: 15px;
-      font-weight: 700;
-      color: #0F172A;
-      word-break: break-all;
-    }
-
-    .file-meta {
-      font-size: 12px;
-      color: #64748B;
-      margin-top: 2px;
-    }
-
-    .badge-type {
+    .upload-btn {
       display: inline-block;
-      font-size: 11px;
-      font-weight: 800;
-      padding: 2px 7px;
-      border-radius: 6px;
-      margin-right: 6px;
-    }
-
-    .badge-pdf {
-      background: #FEE2E2;
-      color: #B91C1C;
-    }
-
-    .badge-excel {
-      background: #DCFCE7;
-      color: #15803D;
-    }
-
-    .file-actions {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .viewer-box {
-      margin-top: 12px;
-      border: 1px solid #CBD5E1;
-      border-radius: 14px;
-      background: #FFFFFF;
-      overflow: hidden;
-    }
-
-    .viewer-toolbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 10px 12px;
-      background: #F8FAFC;
-      border-bottom: 1px solid #E2E8F0;
-      flex-wrap: wrap;
-    }
-
-    .viewer-title {
-      font-size: 14px;
-      font-weight: 700;
-      color: #0F172A;
-      word-break: break-all;
-    }
-
-    .pdf-frame {
-      width: 100%;
-      height: 70vh;
-      border: none;
-      display: block;
-      background: #E2E8F0;
-    }
-
-    .sheet-tabs {
-      display: flex;
-      gap: 6px;
-      padding: 8px 12px;
-      background: #F1F5F9;
-      overflow-x: auto;
-      border-bottom: 1px solid #E2E8F0;
-    }
-
-    .sheet-tab {
-      appearance: none;
-      border: 1px solid #CBD5E1;
-      background: #FFFFFF;
-      color: #334155;
-      font-size: 12.5px;
-      font-weight: 700;
-      padding: 6px 12px;
-      border-radius: 8px;
-      white-space: nowrap;
-      cursor: pointer;
-    }
-
-    .sheet-tab.active {
-      background: #16A34A;
-      border-color: #16A34A;
-      color: #FFFFFF;
-    }
-
-    .excel-table-wrap {
-      width: 100%;
-      max-height: 68vh;
-      overflow: auto;
-      -webkit-overflow-scrolling: touch;
-      padding: 8px;
-    }
-
-    .excel-table-wrap table {
-      border-collapse: collapse;
-      width: 100%;
-      font-size: 13px;
-      background: #FFFFFF;
-    }
-
-    .excel-table-wrap td,
-    .excel-table-wrap th {
-      border: 1px solid #CBD5E1;
-      padding: 6px 8px;
-      white-space: nowrap;
-    }
-
-    .excel-table-wrap tr:nth-child(even) {
-      background: #F8FAFC;
-    }
-
-    /* 依頼事項リスト＆進捗 */
-    .progress-card {
-      background: #FFFFFF;
-      border-radius: 16px;
-      padding: 14px 16px;
-      border: 1px solid #E2E8F0;
-      margin-bottom: 14px;
-      box-shadow: var(--shadow-card);
-    }
-
-    .progress-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 13.5px;
-      font-weight: 700;
-      margin-bottom: 8px;
-    }
-
-    .progress-track {
-      width: 100%;
-      height: 10px;
-      background: #E2E8F0;
-      border-radius: 999px;
-      overflow: hidden;
-    }
-
-    .progress-fill {
-      height: 100%;
-      background: #10B981;
-      border-radius: 999px;
-      transition: width 0.25s ease;
-    }
-
-    .filter-row {
-      display: flex;
-      gap: 6px;
-      margin-bottom: 12px;
-    }
-
-    .filter-chip {
-      flex: 1;
-      appearance: none;
-      border: 1px solid #CBD5E1;
-      background: #FFFFFF;
-      color: #475569;
-      font-size: 13px;
-      font-weight: 700;
-      padding: 8px 6px;
-      border-radius: 10px;
-      cursor: pointer;
-    }
-
-    .filter-chip.active {
-      background: #1E293B;
-      border-color: #1E293B;
-      color: #FFFFFF;
-    }
-
-    .task-list {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .task-card {
-      background: #FFFFFF;
-      border: 1.5px solid #E2E8F0;
-      border-radius: 16px;
-      padding: 14px;
-      box-shadow: var(--shadow-card);
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      transition: opacity 0.2s ease, background-color 0.2s ease;
-    }
-
-    .task-card.done {
-      background: #F8FAFC;
-      border-color: #CBD5E1;
-      opacity: 0.78;
-    }
-
-    .task-top {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .task-date-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      font-size: 12.5px;
-      font-weight: 700;
-      color: #2563EB;
-      background: #EFF6FF;
-      border: 1px solid #BFDBFE;
-      padding: 3px 9px;
-      border-radius: 999px;
-      margin-bottom: 6px;
-    }
-
-    .task-date-badge.no-date {
-      color: #64748B;
-      background: #F1F5F9;
-      border-color: #E2E8F0;
-    }
-
-    .task-title {
-      font-size: 16px;
-      font-weight: 800;
-      color: #0F172A;
-      word-break: break-word;
-    }
-
-    .task-card.done .task-title {
-      text-decoration: line-through;
-      color: #64748B;
-    }
-
-    .task-memo {
-      font-size: 13.5px;
-      color: #475569;
-      background: #F8FAFC;
-      border-radius: 10px;
-      padding: 8px 10px;
-      white-space: pre-wrap;
-      word-break: break-word;
-      border: 1px solid #EEF2F6;
-    }
-
-    .task-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding-top: 4px;
-      border-top: 1px dashed #E2E8F0;
-    }
-
-    .done-toggle-btn {
-      appearance: none;
-      border: 1.5px solid #94A3B8;
-      background: #FFFFFF;
-      color: #334155;
-      font-size: 14px;
-      font-weight: 800;
-      padding: 8px 18px;
-      border-radius: 999px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-
-    .done-toggle-btn.is-done {
-      background: #10B981;
-      border-color: #10B981;
-      color: #FFFFFF;
-    }
-
-    .empty-state {
-      text-align: center;
-      padding: 32px 16px;
-      color: #64748B;
-      font-size: 14px;
-      background: #FFFFFF;
-      border-radius: 16px;
-      border: 1px dashed #CBD5E1;
-    }
-
-    /* モーダル */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.45);
-      display: none;
-      align-items: flex-end;
-      justify-content: center;
-      z-index: 100;
-      padding: 12px;
-    }
-
-    .modal-backdrop.open {
-      display: flex;
-    }
-
-    @media (min-width: 520px) {
-      .modal-backdrop {
-        align-items: center;
-      }
-    }
-
-    .modal-sheet {
-      width: 100%;
-      max-width: 480px;
-      background: #FFFFFF;
-      border-radius: 22px;
-      padding: 20px 18px calc(20px + var(--safe-bottom));
-      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.22);
-      animation: slideUp 0.2s ease-out;
-    }
-
-    @keyframes slideUp {
-      from { transform: translateY(16px); opacity: 0; }
-      to { transform: translateY(0); opacity: 1; }
-    }
-
-    .modal-title {
-      margin: 0 0 14px;
-      font-size: 18px;
-      font-weight: 800;
-      color: #0F172A;
-    }
-
-    .form-group {
-      margin-bottom: 13px;
-    }
-
-    .form-label {
-      display: block;
-      font-size: 13px;
-      font-weight: 700;
-      color: #334155;
-      margin-bottom: 5px;
-    }
-
-    .form-input,
-    .form-textarea {
-      width: 100%;
-      font-size: 16px; /* iOS Safariの自動ズーム防止 */
-      font-family: inherit;
-      padding: 10px 12px;
-      border: 1.5px solid #CBD5E1;
+      background: #2563eb;
+      color: #fff;
+      font-size: 15px;
+      font-weight: bold;
+      padding: 12px 20px;
       border-radius: 12px;
-      background: #F8FAFC;
-      color: #0F172A;
+      cursor: pointer;
+      margin-top: 14px;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
+    }
+    #file-input { display: none; }
+
+    #workspace {
+      display: none;
+      flex-direction: column;
+      height: 100%;
+      width: 100%;
     }
 
-    .form-input:focus,
-    .form-textarea:focus {
+    .top-bar {
+      display: flex;
+      justify-content: center;
+      padding: 8px 14px;
+      background: #0f172a;
+      border-bottom: 1px solid #334155;
+      flex-shrink: 0;
+      z-index: 20;
+    }
+    .top-bar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      max-width: 560px;
+      margin: 0 auto;
+    }
+    .search-box {
+      display: flex;
+      flex: 1;
+      background: #1e293b;
+      border: 1px solid #475569;
+      border-radius: 8px;
+      overflow: hidden;
+      min-width: 0;
+    }
+    .search-box input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: #fff;
+      padding: 8px 10px;
+      font-size: 15px;
       outline: none;
-      border-color: #2563EB;
-      background: #FFFFFF;
+      min-width: 0;
+    }
+    .search-box button {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 0 11px;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .btn-auto-circle {
+      background: #b91c1c;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 0 9px;
+      height: 36px;
+      font-size: 12px;
+      font-weight: bold;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .hit-nav {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    .hit-nav button {
+      background: #334155;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 7px;
+      font-size: 12px;
     }
 
-    .date-pair-row {
-      display: grid;
-      grid-template-columns: 1fr auto 1fr;
+    .viewer-area {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 8px;
+      touch-action: none;
+    }
+    .canvas-wrapper {
+      position: relative;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      background: #fff;
+      transform-origin: center center;
+    }
+    canvas { display: block; }
+    #overlay-canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      cursor: pointer;
+    }
+
+    .zoom-controls {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 15;
+    }
+    .zoom-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      background: rgba(15, 23, 42, 0.9);
+      color: #fff;
+      font-size: 18px;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+    .zoom-reset {
+      font-size: 11px;
+      height: 26px;
+    }
+
+    .bottom-bar {
+      display: flex;
+      justify-content: center;
+      padding: 8px 14px;
+      background: #0f172a;
+      border-top: 1px solid #334155;
+      flex-shrink: 0;
+      z-index: 20;
+    }
+    .bottom-bar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      max-width: 560px;
+      margin: 0 auto;
+      flex-wrap: nowrap;
+    }
+    .page-controls {
+      display: flex;
       align-items: center;
       gap: 6px;
     }
+    .btn {
+      background: #334155;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn:disabled { opacity: 0.4; }
+    .btn-count {
+      background: #0284c7;
+      padding: 9px 11px;
+    }
+    .btn-save {
+      background: #16a34a;
+      padding: 9px 13px;
+    }
 
+    #action-modal {
+      display: none;
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 28px);
+      max-width: 420px;
+      z-index: 100;
+    }
+    #action-modal.pos-bottom { bottom: 68px; top: auto; }
+    #action-modal.pos-top { top: 64px; bottom: auto; }
+
+    .modal-card {
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 2px solid #38bdf8;
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .modal-target-text {
+      font-family: monospace;
+      font-size: 15px;
+      font-weight: bold;
+      color: #38bdf8;
+      background: #1e293b;
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+    .btn-close-x {
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      font-size: 20px;
+      padding: 2px 8px;
+      cursor: pointer;
+    }
     .modal-actions {
       display: flex;
-      gap: 10px;
-      margin-top: 16px;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .row-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .btn-circle {
+      flex: 1;
+      background: #dc2626;
+      color: #fff;
+      font-size: 15px;
+      padding: 10px;
+    }
+    .btn-clear {
+      background: #475569;
+      font-size: 13px;
+      padding: 10px 12px;
+    }
+    .edit-group {
+      display: flex;
+      gap: 8px;
+    }
+    .edit-group input {
+      flex: 1;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #1e293b;
+      color: #fff;
+      font-size: 16px;
+      min-width: 0;
+    }
+    .btn-update {
+      background: #2563eb;
+      padding: 9px 16px;
     }
 
-    .modal-actions > button {
-      flex: 1;
+    #count-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .count-card {
+      background: #0f172a;
+      border: 1px solid #475569;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 480px;
+      max-height: 82vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7);
+    }
+    .count-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      border-bottom: 1px solid #334155;
+      font-weight: bold;
+      font-size: 16px;
+    }
+    .count-body {
+      padding: 14px 16px;
+      overflow-y: auto;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    .type-block {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+    .type-title {
+      font-weight: bold;
+      color: #38bdf8;
+      font-size: 14px;
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+    .year-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 2px 6px;
+      border-bottom: 1px dashed #334155;
+    }
+    .year-row:last-child { border-bottom: none; }
+    .count-footer {
+      display: flex;
+      gap: 8px;
+      padding: 12px 16px;
+      border-top: 1px solid #334155;
+      background: #0f172a;
     }
   </style>
 </head>
 <body>
 
-  <!-- 共通ヘッダー -->
-  <header class="app-header">
-    <div class="header-inner">
-      <div class="header-top-row">
-        <div class="header-title-group">
-          <h1 class="app-title" id="headerTitle">DKC点検ポータル</h1>
-          <!-- ホーム画面のみ表示する点検期間バー -->
-          <div class="period-bar" id="periodBar">
-            <span id="periodText">2026/4/1〜4/26</span>
-            <button type="button" class="edit-period-btn" id="openPeriodModalBtn" aria-label="点検期間を編集">✒️</button>
-          </div>
-        </div>
-        <button type="button" class="back-btn" id="backHomeBtn" style="display: none;">← 戻る</button>
-      </div>
-    </div>
-  </header>
+  <div id="upload-screen">
+    <div class="upload-card">
+      <div style="font-size: 36px; margin-bottom: 8px;">📄</div>
+      <h2 style="margin: 0 0 6px 0; font-size: 19px;">消火器点検 PDF 選択</h2>
+      <p style="margin: 0; font-size: 13px; color: #cbd5e1;">
+        1工場側・2工場側の帳票を選択するか、端末/ドライブから開きます
+      </p>
 
-  <main class="container">
-
-    <!-- ==================== 1. ホーム画面 ==================== -->
-    <section id="view-home" class="view active">
-      <div class="section-card">
-        <h2 class="section-heading">〜事務・管理〜</h2>
-        <div class="menu-stack">
-          <button type="button" class="portal-btn theme-blue" data-nav="schedule">
-            <span class="portal-btn-icon">📅</span>
-            <span class="portal-btn-title">工程表</span>
-            <span class="portal-btn-desc">PDF・Excelの挿入・保存・表示・追加／削除</span>
-          </button>
-
-          <button type="button" class="portal-btn theme-purple" data-nav="requests">
-            <span class="portal-btn-icon">📝</span>
-            <span class="portal-btn-title">依頼事項</span>
-            <span class="portal-btn-desc">➕追加・日付順表示・「済」ボタンで進捗確認</span>
-          </button>
-
-          <a class="portal-btn theme-teal" href="./写真台帳.html">
-            <span class="portal-btn-icon">📷</span>
-            <span class="portal-btn-title">写真台帳作成</span>
-            <span class="portal-btn-desc">写真台帳ページ（写真台帳.html）を表示</span>
-          </a>
-        </div>
+      <div class="factory-btn-row">
+        <button class="factory-btn" id="btn-factory-1">1工場側</button>
+        <button class="factory-btn f2" id="btn-factory-2">2工場側</button>
       </div>
 
-      <div class="section-card">
-        <h2 class="section-heading">〜現場〜</h2>
-        <div class="menu-stack">
-          <a class="portal-btn theme-mint" href="https://oozora12326-hash.github.io/pdfboard/?room=default-room&sharedFolder=qgERXzv0HxXX3RN9M0ch">
-            <span class="portal-btn-icon">📐</span>
-            <span class="portal-btn-title">図面(消火器以外)</span>
-            <span class="portal-btn-desc">図面ボード（PDFボード）を開く</span>
-          </a>
+      <div class="file-list-box" id="factory-file-list"></div>
 
-          <a class="portal-btn theme-amber" href="./消火器.html">
-            <span class="portal-btn-icon">🧯</span>
-            <span class="portal-btn-title">消火器チェック</span>
-            <span class="portal-btn-desc">消火器点検ページ（消火器.html）へ移動</span>
-          </a>
-
-          <a class="portal-btn theme-rose" href="./不良写真.html">
-            <span class="portal-btn-icon">⚠️</span>
-            <span class="portal-btn-title">不良写真</span>
-            <span class="portal-btn-desc">不良写真ページ（不良写真.html）を表示</span>
-          </a>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== 2. 工程表画面 ==================== -->
-    <section id="view-schedule" class="view">
-      <div class="panel">
-        <input type="file" id="scheduleFileInput" accept=".pdf,.xlsx,.xls,.csv,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" multiple style="display: none;" />
-        <button type="button" class="primary-btn" id="addScheduleBtn">➕ PDF / Excelを追加する</button>
-        <p style="margin: 8px 0 0; font-size: 12px; color: #64748B;">※ 挿入したファイルは端末内に自動保存され、いつでも表示・追加・削除できます。</p>
-      </div>
-
-      <div id="scheduleListContainer" class="file-list"></div>
-
-      <div id="scheduleViewer" class="viewer-box" style="display: none;">
-        <div class="viewer-toolbar">
-          <span class="viewer-title" id="viewerFileName">ファイル表示</span>
-          <div style="display: flex; gap: 6px;">
-            <button type="button" class="secondary-btn" id="openNewTabBtn" style="display: none;">別画面で開く</button>
-            <button type="button" class="secondary-btn" id="closeViewerBtn">閉じる</button>
-          </div>
-        </div>
-        <div id="excelSheetTabs" class="sheet-tabs" style="display: none;"></div>
-        <div id="viewerContent"></div>
-      </div>
-    </section>
-
-    <!-- ==================== 3. 依頼事項画面 ==================== -->
-    <section id="view-requests" class="view">
-      <div class="progress-card">
-        <div class="progress-header">
-          <span>進捗状況</span>
-          <span id="progressSummaryText">0 / 0 件完了（0%）</span>
-        </div>
-        <div class="progress-track">
-          <div class="progress-fill" id="progressBarFill" style="width: 0%;"></div>
-        </div>
-      </div>
-
-      <div style="margin-bottom: 12px;">
-        <button type="button" class="primary-btn" id="openRequestModalBtn">➕ 依頼事項を追加</button>
-      </div>
-
-      <div class="filter-row">
-        <button type="button" class="filter-chip active" data-filter="all">すべて</button>
-        <button type="button" class="filter-chip" data-filter="pending">未完了</button>
-        <button type="button" class="filter-chip" data-filter="done">済のみ</button>
-      </div>
-
-      <div id="requestListContainer" class="task-list"></div>
-    </section>
-
-  </main>
-
-  <!-- ==================== モーダル：点検期間（日付）編集 ==================== -->
-  <div class="modal-backdrop" id="periodModal">
-    <div class="modal-sheet">
-      <h3 class="modal-title">点検期間の変更</h3>
-      <div class="form-group">
-        <label class="form-label">カレンダーから開始日・終了日を選択</label>
-        <div class="date-pair-row">
-          <input type="date" id="periodStartInput" class="form-input" />
-          <span style="font-weight: 700; color: #64748B;">〜</span>
-          <input type="date" id="periodEndInput" class="form-input" />
-        </div>
-      </div>
-      <div class="form-group">
-        <label class="form-label" for="periodDisplayInput">表示テキスト（直接編集も可）</label>
-        <input type="text" id="periodDisplayInput" class="form-input" placeholder="例: 2026/4/1〜4/26" />
-      </div>
-      <div class="modal-actions">
-        <button type="button" class="secondary-btn" id="cancelPeriodBtn">キャンセル</button>
-        <button type="button" class="primary-btn" id="savePeriodBtn">保存する</button>
+      <div>
+        <label class="upload-btn" for="file-input">端末 / ドライブからPDFを開く</label>
+        <input type="file" id="file-input" accept="application/pdf" />
       </div>
     </div>
   </div>
 
-  <!-- ==================== モーダル：依頼事項追加 ==================== -->
-  <div class="modal-backdrop" id="requestModal">
-    <div class="modal-sheet">
-      <h3 class="modal-title">依頼事項を追加</h3>
-      <form id="requestForm">
-        <div class="form-group">
-          <label class="form-label" for="reqTitleInput">依頼事項 <span style="color:#DC2626;">*</span></label>
-          <input type="text" id="reqTitleInput" class="form-input" placeholder="例：3階消火栓ホースの交換手配" required />
+  <div id="workspace">
+    <div class="top-bar">
+      <div class="top-bar-inner">
+        <div class="search-box">
+          <input type="search" id="search-input" placeholder="数字・文字を検索..." inputmode="decimal" />
+          <button id="search-btn">🔍</button>
         </div>
-        <div class="form-group">
-          <label class="form-label" for="reqDateInput">日時（未入力でも可）</label>
-          <input type="datetime-local" id="reqDateInput" class="form-input" />
+        <button class="btn-auto-circle" id="auto-circle-btn" title="検索ヒット箇所を一括赤丸">一括赤丸</button>
+        <div class="hit-nav" id="hit-nav" style="display: none;">
+          <span id="hit-counter">0/0</span>
+          <button id="prev-hit">▲</button>
+          <button id="next-hit">▼</button>
         </div>
-        <div class="form-group">
-          <label class="form-label" for="reqMemoInput">メモ（未入力でも可）</label>
-          <textarea id="reqMemoInput" class="form-textarea" rows="3" placeholder="担当者や場所・補足事項など"></textarea>
+      </div>
+    </div>
+
+    <div class="viewer-area" id="viewer-area">
+      <div class="canvas-wrapper" id="canvas-wrapper">
+        <canvas id="pdf-canvas"></canvas>
+        <canvas id="overlay-canvas"></canvas>
+      </div>
+
+      <div class="zoom-controls">
+        <button class="zoom-btn" id="zoom-in" title="拡大">＋</button>
+        <button class="zoom-btn zoom-reset" id="zoom-reset" title="倍率リセット">100%</button>
+        <button class="zoom-btn" id="zoom-out" title="縮小">－</button>
+      </div>
+    </div>
+
+    <div class="bottom-bar">
+      <div class="bottom-bar-inner">
+        <div class="page-controls">
+          <button class="btn" id="prev-page">◀ 前</button>
+          <span id="page-indicator" style="font-size: 13px; min-width: 52px; text-align: center;">1 / 1</span>
+          <button class="btn" id="next-page">次 ▶</button>
         </div>
-        <div class="modal-actions">
-          <button type="button" class="secondary-btn" id="cancelRequestBtn">キャンセル</button>
-          <button type="submit" class="primary-btn">追加する</button>
+        <button class="btn btn-count" id="count-btn">📊 本数出力</button>
+        <button class="btn btn-save" id="save-btn">💾 保存</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="action-modal" class="pos-bottom">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-target-text" id="modal-target-text"></div>
+        <button class="btn-close-x" id="close-modal-btn">✕</button>
+      </div>
+      <div class="modal-actions">
+        <div class="row-actions">
+          <button class="btn btn-circle" id="mark-ok-btn">⭕ 異常なし（赤丸）</button>
+          <button class="btn btn-clear" id="remove-mark-btn">解除</button>
         </div>
-      </form>
+        <div class="edit-group">
+          <input type="text" id="replace-input" placeholder="修正後の文字・数字" />
+          <button class="btn btn-update" id="apply-edit-btn">変更</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="count-modal">
+    <div class="count-card">
+      <div class="count-header">
+        <span>📊 種類・年数別 本数集計（3枚目〜）</span>
+        <button class="btn-close-x" id="close-count-btn">✕</button>
+      </div>
+      <div class="count-body" id="count-body"></div>
+      <div class="count-footer">
+        <button class="btn" style="flex: 1; background: #2563eb;" id="copy-count-btn">📋 結果をコピー</button>
+        <button class="btn" id="close-count-btn-2">閉じる</button>
+      </div>
     </div>
   </div>
 
   <script>
-    /* =========================================================
-       1. 点検期間（日付）の保存・編集機能
-    ========================================================= */
-    const STORAGE_KEY_PERIOD = 'dkc_portal_period_v1';
-    const DEFAULT_PERIOD = '2026/4/1〜4/26';
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
-    const periodTextEl = document.getElementById('periodText');
-    const periodModal = document.getElementById('periodModal');
-    const periodStartInput = document.getElementById('periodStartInput');
-    const periodEndInput = document.getElementById('periodEndInput');
-    const periodDisplayInput = document.getElementById('periodDisplayInput');
+    // 1工場側 一覧
+    const FACTORY_1_FILES = [
+      '消火器具エコセンター.pdf',
+      '消火器具プレス工場.pdf',
+      '消火器具ボデー工場.pdf',
+      '消火器具監査工場.pdf',
+      '消火器具監査工場周辺.pdf',
+      '消火器具事務所棟他.pdf',
+      '消火器具樹脂成形工場.pdf',
+      '消火器具樹脂塗装工場.pdf',
+      '消火器具組立工場.pdf',
+      '消火器具第１エネルギーセンター.pdf',
+      '消火器具第２エネルギーセンター.pdf',
+      '消火器具塗装工場.pdf',
+      '消火器具塗装工場２Ｆ.pdf',
+      '消火器具塗装工場メザニンＦ.pdf',
+      '消火器具排水処理場.pdf',
+      '消火器具搬送ブリッジ.pdf',
+      '消火器具部品塗装工場.pdf'
+    ];
 
-    function loadPeriod() {
-      const saved = localStorage.getItem(STORAGE_KEY_PERIOD);
-      periodTextEl.textContent = saved || DEFAULT_PERIOD;
-    }
+    // 2工場側 一覧
+    const FACTORY_2_FILES = [
+      '消火器具更衣室・完成車ヤード・シャワーテスター他周辺.pdf',
+      '消火器具事務所・食堂棟.pdf',
+      '消火器具樹脂外板工場 第２ステップ.pdf',
+      '消火器具樹脂外板工場.pdf',
+      '消火器具第２ボデー工場.pdf',
+      '消火器具第２組立工場 中２階.pdf',
+      '消火器具第２組立工場.pdf',
+      '消火器具第２塗装工場 メザニン階.pdf',
+      '消火器具第２塗装工場 モニター階.pdf',
+      '消火器具第２塗装工場.pdf'
+    ];
 
-    function formatDateRange(startStr, endStr) {
-      if (!startStr && !endStr) return '';
-      const parse = (s) => {
-        const [y, m, d] = s.split('-').map(Number);
-        return { y, m, d };
-      };
-      if (startStr && endStr) {
-        const s = parse(startStr);
-        const e = parse(endStr);
-        if (s.y === e.y) {
-          return `${s.y}/${s.m}/${s.d}〜${e.m}/${e.d}`;
-        }
-        return `${s.y}/${s.m}/${s.d}〜${e.y}/${e.m}/${e.d}`;
-      }
-      if (startStr) {
-        const s = parse(startStr);
-        return `${s.y}/${s.m}/${s.d}〜`;
-      }
-      const e = parse(endStr);
-      return `〜${e.y}/${e.m}/${e.d}`;
-    }
+    let originalPdfBytes = null;
+    let originalFileName = 'checked.pdf';
+    let pdfDoc = null;
+    let currentPage = 1;
+    let totalPages = 0;
 
-    function syncPeriodTextFromDates() {
-      const formatted = formatDateRange(periodStartInput.value, periodEndInput.value);
-      if (formatted) {
-        periodDisplayInput.value = formatted;
-      }
-    }
+    let allTextItems = [];
+    let searchHits = [];
+    let currentHitIndex = -1;
 
-    periodStartInput.addEventListener('change', syncPeriodTextFromDates);
-    periodEndInput.addEventListener('change', syncPeriodTextFromDates);
+    const annotations = new Map();
+    let activeItemId = null;
+    let currentViewport = null;
 
-    document.getElementById('openPeriodModalBtn').addEventListener('click', () => {
-      periodDisplayInput.value = periodTextEl.textContent;
-      periodModal.classList.add('open');
+    let zoomScale = 1.0;
+    let panX = 0;
+    let panY = 0;
+
+    let lastCountPlainText = '';
+
+    const fileInput = document.getElementById('file-input');
+    const pdfCanvas = document.getElementById('pdf-canvas');
+    const overlayCanvas = document.getElementById('overlay-canvas');
+    const canvasWrapper = document.getElementById('canvas-wrapper');
+    const viewerArea = document.getElementById('viewer-area');
+    const pdfCtx = pdfCanvas.getContext('2d');
+    const overlayCtx = overlayCanvas.getContext('2d');
+    const fileListBox = document.getElementById('factory-file-list');
+
+    document.getElementById('btn-factory-1').addEventListener('click', () => {
+      renderFactoryList('1工場', FACTORY_1_FILES, 'btn-factory-1');
+    });
+    document.getElementById('btn-factory-2').addEventListener('click', () => {
+      renderFactoryList('2工場', FACTORY_2_FILES, 'btn-factory-2');
     });
 
-    document.getElementById('cancelPeriodBtn').addEventListener('click', () => {
-      periodModal.classList.remove('open');
-    });
+    function renderFactoryList(folderLabel, files, activeBtnId) {
+      document.getElementById('btn-factory-1').classList.toggle('active', activeBtnId === 'btn-factory-1');
+      document.getElementById('btn-factory-2').classList.toggle('active', activeBtnId === 'btn-factory-2');
 
-    document.getElementById('savePeriodBtn').addEventListener('click', () => {
-      const val = periodDisplayInput.value.trim();
-      if (val) {
-        localStorage.setItem(STORAGE_KEY_PERIOD, val);
-        periodTextEl.textContent = val;
-      }
-      periodModal.classList.remove('open');
-    });
+      fileListBox.style.display = 'block';
+      fileListBox.innerHTML = '';
 
-    periodModal.addEventListener('click', (e) => {
-      if (e.target === periodModal) periodModal.classList.remove('open');
-    });
-
-    /* =========================================================
-       2. 画面遷移・右スワイプで戻る操作
-    ========================================================= */
-    const views = {
-      home: document.getElementById('view-home'),
-      schedule: document.getElementById('view-schedule'),
-      requests: document.getElementById('view-requests')
-    };
-    const headerTitleEl = document.getElementById('headerTitle');
-    const periodBarEl = document.getElementById('periodBar');
-    const backHomeBtn = document.getElementById('backHomeBtn');
-    let currentView = 'home';
-
-    function navigateTo(viewName) {
-      currentView = viewName;
-      Object.keys(views).forEach((key) => {
-        views[key].classList.toggle('active', key === viewName);
-      });
-
-      if (viewName === 'home') {
-        headerTitleEl.textContent = 'DKC点検ポータル';
-        periodBarEl.style.display = 'inline-flex';
-        backHomeBtn.style.display = 'none';
-      } else if (viewName === 'schedule') {
-        headerTitleEl.textContent = '工程表';
-        periodBarEl.style.display = 'none';
-        backHomeBtn.style.display = 'inline-flex';
-        renderScheduleList();
-      } else if (viewName === 'requests') {
-        headerTitleEl.textContent = '依頼事項';
-        periodBarEl.style.display = 'none';
-        backHomeBtn.style.display = 'inline-flex';
-        renderRequests();
-      }
-      window.scrollTo({ top: 0, behavior: 'instant' });
-    }
-
-    document.querySelectorAll('[data-nav]').forEach((btn) => {
-      btn.addEventListener('click', () => navigateTo(btn.dataset.nav));
-    });
-
-    backHomeBtn.addEventListener('click', () => navigateTo('home'));
-
-    // 左端からの右スワイプでホームへ戻る
-    let touchStartX = 0;
-    let touchStartY = 0;
-    document.addEventListener('touchstart', (e) => {
-      if (e.touches.length === 1) {
-        touchStartX = e.touches[0].clientX;
-        touchStartY = e.touches[0].clientY;
-      }
-    }, { passive: true });
-
-    document.addEventListener('touchend', (e) => {
-      if (currentView === 'home' || e.changedTouches.length !== 1) return;
-      const dx = e.changedTouches[0].clientX - touchStartX;
-      const dy = Math.abs(e.changedTouches[0].clientY - touchStartY);
-      if (touchStartX < 36 && dx > 85 && dy < 60) {
-        navigateTo('home');
-      }
-    }, { passive: true });
-
-    /* =========================================================
-       3. 工程表（IndexedDB保存・PDF/Excel表示・追加・削除）
-    ========================================================= */
-    const DB_NAME = 'dkc_portal_files_db';
-    const DB_VERSION = 1;
-    const STORE_NAME = 'schedules';
-    let currentBlobUrl = null;
-    let activeFileId = null;
-
-    function openFilesDB() {
-      return new Promise((resolve, reject) => {
-        const req = indexedDB.open(DB_NAME, DB_VERSION);
-        req.onupgradeneeded = (e) => {
-          const db = e.target.result;
-          if (!db.objectStoreNames.contains(STORE_NAME)) {
-            db.createObjectStore(STORE_NAME, { keyPath: 'id' });
-          }
-        };
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
+      files.forEach((fname) => {
+        const btn = document.createElement('button');
+        btn.className = 'file-item-btn';
+        btn.innerHTML = `<span>${fname}</span><span class="file-tag">${folderLabel}</span>`;
+        btn.addEventListener('click', () => loadFromRepoOrPicker(folderLabel, fname));
+        fileListBox.appendChild(btn);
       });
     }
 
-    async function getAllScheduleFiles() {
-      const db = await openFilesDB();
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE_NAME, 'readonly');
-        const store = tx.objectStore(STORE_NAME);
-        const req = store.getAll();
-        req.onsuccess = () => {
-          const items = req.result || [];
-          items.sort((a, b) => b.createdAt - a.createdAt);
-          resolve(items);
-        };
-        req.onerror = () => reject(req.error);
-      });
-    }
-
-    async function saveScheduleFile(record) {
-      const db = await openFilesDB();
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE_NAME, 'readwrite');
-        tx.objectStore(STORE_NAME).put(record);
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
-      });
-    }
-
-    async function deleteScheduleFile(id) {
-      const db = await openFilesDB();
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE_NAME, 'readwrite');
-        tx.objectStore(STORE_NAME).delete(id);
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
-      });
-    }
-
-    const scheduleFileInput = document.getElementById('scheduleFileInput');
-    document.getElementById('addScheduleBtn').addEventListener('click', () => {
-      scheduleFileInput.click();
-    });
-
-    scheduleFileInput.addEventListener('change', async (e) => {
-      const files = Array.from(e.target.files || []);
-      if (!files.length) return;
-
-      for (const file of files) {
-        const buffer = await file.arrayBuffer();
-        const ext = file.name.split('.').pop().toLowerCase();
-        const isPdf = ext === 'pdf' || file.type === 'application/pdf';
-        const record = {
-          id: 'file_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
-          name: file.name,
-          mimeType: file.type || (isPdf ? 'application/pdf' : 'application/octet-stream'),
-          kind: isPdf ? 'pdf' : 'excel',
-          size: file.size,
-          data: buffer,
-          createdAt: Date.now()
-        };
-        await saveScheduleFile(record);
-      }
-
-      scheduleFileInput.value = '';
-      await renderScheduleList();
-    });
-
-    function formatBytes(bytes) {
-      if (bytes < 1024) return bytes + ' B';
-      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
-      return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
-    }
-
-    function formatTimestamp(ts) {
-      const d = new Date(ts);
-      return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-    }
-
-    async function renderScheduleList() {
-      const container = document.getElementById('scheduleListContainer');
-      const items = await getAllScheduleFiles();
-
-      if (!items.length) {
-        container.innerHTML = `<div class="empty-state">保存された工程表はまだありません。<br>上の「➕ PDF / Excelを追加する」から挿入してください。</div>`;
-        return;
-      }
-
-      container.innerHTML = '';
-      items.forEach((item) => {
-        const div = document.createElement('div');
-        div.className = 'file-item' + (item.id === activeFileId ? ' active-file' : '');
-
-        const badgeClass = item.kind === 'pdf' ? 'badge-pdf' : 'badge-excel';
-        const badgeLabel = item.kind === 'pdf' ? 'PDF' : 'EXCEL';
-
-        div.innerHTML = `
-          <div class="file-item-header">
-            <div>
-              <div class="file-name"><span class="badge-type ${badgeClass}">${badgeLabel}</span>${escapeHtml(item.name)}</div>
-              <div class="file-meta">登録日時: ${formatTimestamp(item.createdAt)} ／ サイズ: ${formatBytes(item.size)}</div>
-            </div>
-          </div>
-          <div class="file-actions">
-            <button type="button" class="secondary-btn btn-open">表示する</button>
-            <button type="button" class="danger-btn btn-del">削除</button>
-          </div>
-        `;
-
-        div.querySelector('.btn-open').addEventListener('click', () => openScheduleViewer(item));
-        div.querySelector('.btn-del').addEventListener('click', async () => {
-          if (!confirm(`「${item.name}」を削除しますか？`)) return;
-          await deleteScheduleFile(item.id);
-          if (activeFileId === item.id) closeScheduleViewer();
-          await renderScheduleList();
-        });
-
-        container.appendChild(div);
-      });
-    }
-
-    function openScheduleViewer(item) {
-      activeFileId = item.id;
-      renderScheduleList();
-
-      const viewer = document.getElementById('scheduleViewer');
-      const titleEl = document.getElementById('viewerFileName');
-      const tabsEl = document.getElementById('excelSheetTabs');
-      const contentEl = document.getElementById('viewerContent');
-      const newTabBtn = document.getElementById('openNewTabBtn');
-
-      if (currentBlobUrl) {
-        URL.revokeObjectURL(currentBlobUrl);
-        currentBlobUrl = null;
-      }
-
-      titleEl.textContent = item.name;
-      tabsEl.style.display = 'none';
-      tabsEl.innerHTML = '';
-      contentEl.innerHTML = '';
-      viewer.style.display = 'block';
-
-      if (item.kind === 'pdf') {
-        const blob = new Blob([item.data], { type: 'application/pdf' });
-        currentBlobUrl = URL.createObjectURL(blob);
-        newTabBtn.style.display = 'inline-flex';
-        newTabBtn.onclick = () => window.open(currentBlobUrl, '_blank');
-
-        contentEl.innerHTML = `<iframe class="pdf-frame" src="${currentBlobUrl}" title="${escapeHtml(item.name)}"></iframe>`;
-      } else {
-        newTabBtn.style.display = 'none';
-        try {
-          const wb = XLSX.read(item.data, { type: 'array' });
-          const sheetNames = wb.SheetNames || [];
-          if (!sheetNames.length) {
-            contentEl.innerHTML = `<div style="padding:16px;">シートが見つかりませんでした。</div>`;
-          } else {
-            tabsEl.style.display = 'flex';
-            const renderSheet = (name) => {
-              Array.from(tabsEl.children).forEach((btn) => {
-                btn.classList.toggle('active', btn.dataset.sheet === name);
-              });
-              const htmlTable = XLSX.utils.sheet_to_html(wb.Sheets[name]);
-              contentEl.innerHTML = `<div class="excel-table-wrap">${htmlTable}</div>`;
-            };
-
-            sheetNames.forEach((name, idx) => {
-              const btn = document.createElement('button');
-              btn.type = 'button';
-              btn.className = 'sheet-tab' + (idx === 0 ? ' active' : '');
-              btn.dataset.sheet = name;
-              btn.textContent = name;
-              btn.addEventListener('click', () => renderSheet(name));
-              tabsEl.appendChild(btn);
-            });
-            renderSheet(sheetNames[0]);
-          }
-        } catch (err) {
-          contentEl.innerHTML = `<div style="padding:16px; color:#DC2626;">Excelファイルの読み込みに失敗しました。</div>`;
-        }
-      }
-
-      viewer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
-
-    function closeScheduleViewer() {
-      activeFileId = null;
-      if (currentBlobUrl) {
-        URL.revokeObjectURL(currentBlobUrl);
-        currentBlobUrl = null;
-      }
-      document.getElementById('scheduleViewer').style.display = 'none';
-      renderScheduleList();
-    }
-
-    document.getElementById('closeViewerBtn').addEventListener('click', closeScheduleViewer);
-
-    /* =========================================================
-       4. 依頼事項（追加・日付順表示・「済」進捗管理）
-    ========================================================= */
-    const STORAGE_KEY_REQUESTS = 'dkc_portal_requests_v1';
-    let currentFilter = 'all';
-
-    function getRequests() {
+    async function loadFromRepoOrPicker(folderLabel, fname) {
+      const repoPath = `./pdfs/${encodeURIComponent(folderLabel)}/${encodeURIComponent(fname)}`;
       try {
-        return JSON.parse(localStorage.getItem(STORAGE_KEY_REQUESTS)) || [];
-      } catch {
-        return [];
+        const res = await fetch(repoPath);
+        if (res.ok) {
+          const buf = await res.arrayBuffer();
+          await initializePdfFromBuffer(buf, fname);
+          return;
+        }
+      } catch (_) {}
+      originalFileName = fname.replace(/\.pdf$/i, '') + '_済.pdf';
+      fileInput.click();
+    }
+
+    fileInput.addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      originalFileName = file.name.replace(/\.pdf$/i, '') + '_済.pdf';
+      const arrayBuffer = await file.arrayBuffer();
+      await initializePdfFromBuffer(arrayBuffer, originalFileName);
+    });
+
+    async function initializePdfFromBuffer(arrayBuffer, outName) {
+      originalFileName = outName.endsWith('_済.pdf') ? outName : outName.replace(/\.pdf$/i, '') + '_済.pdf';
+      originalPdfBytes = new Uint8Array(arrayBuffer);
+      annotations.clear();
+      searchHits = [];
+      currentHitIndex = -1;
+      closeModal();
+
+      pdfDoc = await pdfjsLib.getDocument({ data: originalPdfBytes.slice() }).promise;
+      totalPages = pdfDoc.numPages;
+
+      await extractAllTextCoordinates();
+
+      document.getElementById('upload-screen').style.display = 'none';
+      document.getElementById('workspace').style.display = 'flex';
+      currentPage = 1;
+      resetZoomPan();
+      await renderPage(currentPage);
+    }
+
+    async function extractAllTextCoordinates() {
+      allTextItems = [];
+      let idCounter = 0;
+
+      for (let p = 1; p <= totalPages; p++) {
+        const page = await pdfDoc.getPage(p);
+        const textContent = await page.getTextContent();
+
+        for (const item of textContent.items) {
+          const str = item.str.trim();
+          if (!str) continue;
+
+          const tx = item.transform;
+          const fontSize = Math.hypot(tx[0], tx[1]);
+          const x = tx[4];
+          const y = tx[5];
+          const width = item.width;
+          const height = item.height || fontSize;
+
+          allTextItems.push({
+            id: `item_${idCounter++}`,
+            pageNum: p,
+            str: item.str,
+            x,
+            y,
+            width,
+            height,
+            fontSize
+          });
+        }
       }
     }
 
-    function saveRequests(list) {
-      localStorage.setItem(STORAGE_KEY_REQUESTS, JSON.stringify(list));
-    }
-
-    const requestModal = document.getElementById('requestModal');
-    const requestForm = document.getElementById('requestForm');
-    const reqTitleInput = document.getElementById('reqTitleInput');
-    const reqDateInput = document.getElementById('reqDateInput');
-    const reqMemoInput = document.getElementById('reqMemoInput');
-
-    document.getElementById('openRequestModalBtn').addEventListener('click', () => {
-      requestForm.reset();
-      requestModal.classList.add('open');
-      setTimeout(() => reqTitleInput.focus(), 80);
-    });
-
-    document.getElementById('cancelRequestBtn').addEventListener('click', () => {
-      requestModal.classList.remove('open');
-    });
-
-    requestModal.addEventListener('click', (e) => {
-      if (e.target === requestModal) requestModal.classList.remove('open');
-    });
-
-    requestForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const title = reqTitleInput.value.trim();
-      if (!title) return;
-
-      const list = getRequests();
-      list.push({
-        id: 'req_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-        title,
-        datetime: reqDateInput.value || '',
-        memo: reqMemoInput.value.trim(),
-        done: false,
-        createdAt: Date.now()
-      });
-      saveRequests(list);
-      requestModal.classList.remove('open');
-      renderRequests();
-    });
-
-    document.querySelectorAll('.filter-chip').forEach((chip) => {
-      chip.addEventListener('click', () => {
-        currentFilter = chip.dataset.filter;
-        document.querySelectorAll('.filter-chip').forEach((c) => c.classList.toggle('active', c === chip));
-        renderRequests();
-      });
-    });
-
-    function formatReqDate(dtStr) {
-      if (!dtStr) return '';
-      const d = new Date(dtStr);
-      if (Number.isNaN(d.getTime())) return dtStr;
-      const weekdays = ['日', '月', '火', '水', '木', '金', '土'];
-      const w = weekdays[d.getDay()];
-      return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}(${w}) ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-    }
-
-    function renderRequests() {
-      const all = getRequests();
-
-      // 進捗バー更新
-      const total = all.length;
-      const doneCount = all.filter((r) => r.done).length;
-      const pct = total === 0 ? 0 : Math.round((doneCount / total) * 100);
-      document.getElementById('progressSummaryText').textContent = `${doneCount} / ${total} 件完了（${pct}%）`;
-      document.getElementById('progressBarFill').style.width = `${pct}%`;
-
-      // 上から日付順（昇順）にソート。日付未入力は後ろに配置
-      const sorted = [...all].sort((a, b) => {
-        const hasA = Boolean(a.datetime);
-        const hasB = Boolean(b.datetime);
-        if (hasA && hasB) {
-          return new Date(a.datetime).getTime() - new Date(b.datetime).getTime();
-        }
-        if (hasA && !hasB) return -1;
-        if (!hasA && hasB) return 1;
-        return a.createdAt - b.createdAt;
-      });
-
-      const filtered = sorted.filter((item) => {
-        if (currentFilter === 'pending') return !item.done;
-        if (currentFilter === 'done') return item.done;
-        return true;
-      });
-
-      const container = document.getElementById('requestListContainer');
-      if (!filtered.length) {
-        container.innerHTML = `<div class="empty-state">該当する依頼事項はありません。</div>`;
+    document.getElementById('count-btn').addEventListener('click', () => {
+      const targetItems = allTextItems.filter(it => it.pageNum >= 3);
+      if (targetItems.length === 0) {
+        alert('3枚目以降のデータがありません。');
         return;
       }
 
-      container.innerHTML = '';
-      filtered.forEach((item) => {
-        const card = document.createElement('div');
-        card.className = 'task-card' + (item.done ? ' done' : '');
+      const rowsByPage = new Map();
+      for (const it of targetItems) {
+        if (!rowsByPage.has(it.pageNum)) rowsByPage.set(it.pageNum, []);
+        const rows = rowsByPage.get(it.pageNum);
+        let matchedRow = rows.find(r => Math.abs(r.y - it.y) <= 5);
+        if (!matchedRow) {
+          matchedRow = { y: it.y, items: [] };
+          rows.push(matchedRow);
+        }
+        matchedRow.items.push(it);
+      }
 
-        const dateHtml = item.datetime
-          ? `<div class="task-date-badge">🕒 ${escapeHtml(formatReqDate(item.datetime))}</div>`
-          : `<div class="task-date-badge no-date">日時指定なし</div>`;
+      const summary = new Map();
+      let grandTotal = 0;
 
-        const memoHtml = item.memo
-          ? `<div class="task-memo">${escapeHtml(item.memo)}</div>`
-          : '';
+      for (const [, rows] of rowsByPage.entries()) {
+        for (const row of rows) {
+          const sorted = row.items.sort((a, b) => a.x - b.x);
+          const texts = sorted.map(s => s.str.trim());
 
-        card.innerHTML = `
-          <div class="task-top">
-            <div style="flex:1; min-width:0;">
-              ${dateHtml}
-              <div class="task-title">${escapeHtml(item.title)}</div>
-            </div>
-          </div>
-          ${memoHtml}
-          <div class="task-footer">
-            <button type="button" class="done-toggle-btn ${item.done ? 'is-done' : ''}">
-              ${item.done ? '✓ 済' : '○ 済にする'}
-            </button>
-            <button type="button" class="danger-btn btn-del-req">削除</button>
-          </div>
-        `;
+          const yearToken = texts.find(t => /^(19\d\d|20[0-3]\d)$/.test(t));
+          if (!yearToken) continue;
 
-        card.querySelector('.done-toggle-btn').addEventListener('click', () => {
-          const list = getRequests();
-          const target = list.find((r) => r.id === item.id);
-          if (target) {
-            target.done = !target.done;
-            saveRequests(list);
-            renderRequests();
+          const typeToken = texts.find(t =>
+            /(ABC|CO2|蓄圧|加圧|粉末|泡|強化液|二酸化炭素|ハロゲン|水|消火器)/.test(t) &&
+            !/^(消火器|種\s*別|消火器一覧表)/.test(t)
+          );
+          if (!typeToken) continue;
+
+          const typeKey = typeToken.replace(/\s+/g, '');
+          const yearKey = yearToken;
+
+          if (!summary.has(typeKey)) {
+            summary.set(typeKey, { total: 0, years: new Map() });
           }
-        });
+          const entry = summary.get(typeKey);
+          entry.total += 1;
+          entry.years.set(yearKey, (entry.years.get(yearKey) || 0) + 1);
+          grandTotal += 1;
+        }
+      }
 
-        card.querySelector('.btn-del-req').addEventListener('click', () => {
-          if (!confirm(`「${item.title}」を削除しますか？`)) return;
-          const list = getRequests().filter((r) => r.id !== item.id);
-          saveRequests(list);
-          renderRequests();
-        });
+      const countBody = document.getElementById('count-body');
+      if (summary.size === 0) {
+        countBody.innerHTML = '<p style="color:#94a3b8;">3枚目以降の一覧表から種別・製造年を検出できませんでした。</p>';
+        lastCountPlainText = '';
+      } else {
+        let html = `<div style="margin-bottom:10px; font-weight:bold; color:#4ade80;">合計本数：${grandTotal} 本</div>`;
+        let plainLines = [`【消火器 本数集計（3枚目以降）】合計: ${grandTotal}本`];
 
-        container.appendChild(card);
-      });
+        const sortedTypes = Array.from(summary.entries()).sort((a, b) => b[1].total - a[1].total);
+        for (const [typeName, data] of sortedTypes) {
+          html += `<div class="type-block">`;
+          html += `<div class="type-title"><span>${typeName}</span><span>計 ${data.total} 本</span></div>`;
+          plainLines.push(`\n■ ${typeName}（計 ${data.total} 本）`);
+
+          const sortedYears = Array.from(data.years.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+          for (const [yr, cnt] of sortedYears) {
+            html += `<div class="year-row"><span>${yr}年</span><span>${cnt} 本</span></div>`;
+            plainLines.push(`  ${yr}年: ${cnt}本`);
+          }
+          html += `</div>`;
+        }
+
+        countBody.innerHTML = html;
+        lastCountPlainText = plainLines.join('\n');
+      }
+
+      document.getElementById('count-modal').style.display = 'flex';
+    });
+
+    document.getElementById('close-count-btn').addEventListener('click', () => {
+      document.getElementById('count-modal').style.display = 'none';
+    });
+    document.getElementById('close-count-btn-2').addEventListener('click', () => {
+      document.getElementById('count-modal').style.display = 'none';
+    });
+    document.getElementById('copy-count-btn').addEventListener('click', async () => {
+      if (!lastCountPlainText) return;
+      try {
+        await navigator.clipboard.writeText(lastCountPlainText);
+        alert('集計結果をコピーしました。');
+      } catch {
+        alert('コピーに失敗しました。');
+      }
+    });
+
+    function resetZoomPan() {
+      zoomScale = 1.0;
+      panX = 0;
+      panY = 0;
+      applyTransform();
+      document.getElementById('zoom-reset').textContent = '100%';
     }
 
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+    function applyTransform() {
+      canvasWrapper.style.transform = `translate(${panX}px, ${panY}px) scale(${zoomScale})`;
     }
 
-    // 初期読み込み
-    loadPeriod();
+    async function renderPage(pageNum) {
+      const page = await pdfDoc.getPage(pageNum);
+      const availWidth = viewerArea.clientWidth - 16;
+      const availHeight = viewerArea.clientHeight - 16;
+
+      const unscaledViewport = page.getViewport({ scale: 1 });
+      const baseScale = Math.min(availWidth / unscaledViewport.width, availHeight / unscaledViewport.height);
+
+      const qualityBoost = Math.max(2.5, (window.devicePixelRatio || 1) * 1.5) * Math.min(zoomScale, 3.0);
+      currentViewport = page.getViewport({ scale: baseScale });
+      const renderViewport = page.getViewport({ scale: baseScale * qualityBoost });
+
+      pdfCanvas.width = renderViewport.width;
+      pdfCanvas.height = renderViewport.height;
+      pdfCanvas.style.width = `${currentViewport.width}px`;
+      pdfCanvas.style.height = `${currentViewport.height}px`;
+
+      overlayCanvas.width = renderViewport.width;
+      overlayCanvas.height = renderViewport.height;
+      overlayCanvas.style.width = `${currentViewport.width}px`;
+      overlayCanvas.style.height = `${currentViewport.height}px`;
+
+      await page.render({ canvasContext: pdfCtx, viewport: renderViewport }).promise;
+
+      drawOverlay(qualityBoost);
+      updatePageControls();
+    }
+
+    function drawOverlay(qualityBoost = 2.5) {
+      overlayCtx.setTransform(qualityBoost, 0, 0, qualityBoost, 0, 0);
+      overlayCtx.clearRect(0, 0, currentViewport.width, currentViewport.height);
+
+      const pageItems = allTextItems.filter(it => it.pageNum === currentPage);
+
+      for (const item of pageItems) {
+        const rect = pdfRectToCanvasRect(item);
+
+        const hitIdx = searchHits.indexOf(item.id);
+        const isActive = (item.id === activeItemId);
+        if (hitIdx !== -1 || isActive) {
+          const isCurrent = (hitIdx === currentHitIndex) || isActive;
+          overlayCtx.fillStyle = isCurrent ? 'rgba(250, 204, 21, 0.45)' : 'rgba(56, 189, 248, 0.25)';
+          overlayCtx.fillRect(rect.left - 3, rect.top - 3, rect.width + 6, rect.height + 6);
+          if (isCurrent) {
+            overlayCtx.strokeStyle = '#eab308';
+            overlayCtx.lineWidth = 2.5;
+            overlayCtx.strokeRect(rect.left - 3, rect.top - 3, rect.width + 6, rect.height + 6);
+          }
+        }
+
+        const ann = annotations.get(item.id);
+        if (ann) {
+          if (ann.type === 'circle') {
+            overlayCtx.strokeStyle = '#dc2626';
+            overlayCtx.lineWidth = 1.3;
+            overlayCtx.beginPath();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+            const rx = Math.max(rect.width / 2 + 3, 6);
+            const ry = Math.max(rect.height * 0.52, 5.5);
+            overlayCtx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+            overlayCtx.stroke();
+          } else if (ann.type === 'replace') {
+            overlayCtx.fillStyle = '#ffffff';
+            overlayCtx.fillRect(rect.left - 2, rect.top - 2, rect.width + 12, rect.height + 4);
+            overlayCtx.fillStyle = '#dc2626';
+            overlayCtx.font = `bold ${rect.height * 0.95}px sans-serif`;
+            overlayCtx.textBaseline = 'bottom';
+            overlayCtx.fillText(ann.newText, rect.left, rect.top + rect.height);
+          }
+        }
+      }
+    }
+
+    function pdfRectToCanvasRect(item) {
+      const [x1, y1] = currentViewport.convertToViewportPoint(item.x, item.y);
+      const [x2, y2] = currentViewport.convertToViewportPoint(item.x + item.width, item.y + item.height);
+      return {
+        left: Math.min(x1, x2),
+        top: Math.min(y1, y2),
+        width: Math.abs(x2 - x1),
+        height: Math.abs(y2 - y1)
+      };
+    }
+
+    document.getElementById('zoom-in').addEventListener('click', async () => {
+      zoomScale = Math.min(3.5, Number((zoomScale + 0.4).toFixed(1)));
+      document.getElementById('zoom-reset').textContent = `${Math.round(zoomScale * 100)}%`;
+      applyTransform();
+      await renderPage(currentPage);
+    });
+
+    document.getElementById('zoom-out').addEventListener('click', async () => {
+      zoomScale = Math.max(1.0, Number((zoomScale - 0.4).toFixed(1)));
+      if (zoomScale === 1.0) { panX = 0; panY = 0; }
+      document.getElementById('zoom-reset').textContent = `${Math.round(zoomScale * 100)}%`;
+      applyTransform();
+      await renderPage(currentPage);
+    });
+
+    document.getElementById('zoom-reset').addEventListener('click', async () => {
+      resetZoomPan();
+      await renderPage(currentPage);
+    });
+
+    let isDragging = false;
+    let dragMoved = false;
+    let startX = 0, startY = 0;
+    let startPanX = 0, startPanY = 0;
+
+    viewerArea.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('.zoom-controls')) return;
+      isDragging = true;
+      dragMoved = false;
+      startX = e.clientX;
+      startY = e.clientY;
+      startPanX = panX;
+      startPanY = panY;
+    });
+
+    viewerArea.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (Math.hypot(dx, dy) > 8) dragMoved = true;
+
+      if (zoomScale > 1.0) {
+        panX = startPanX + dx;
+        panY = startPanY + dy;
+        applyTransform();
+      }
+    });
+
+    viewerArea.addEventListener('pointerup', async (e) => {
+      if (!isDragging) return;
+      isDragging = false;
+      const dx = e.clientX - startX;
+
+      if (zoomScale === 1.0 && Math.abs(dx) > 65) {
+        if (dx < 0 && currentPage < totalPages) {
+          closeModal();
+          currentPage++;
+          await renderPage(currentPage);
+          return;
+        } else if (dx > 0 && currentPage > 1) {
+          closeModal();
+          currentPage--;
+          await renderPage(currentPage);
+          return;
+        }
+      }
+
+      if (!dragMoved && e.target === overlayCanvas) {
+        handleCanvasTap(e.clientX, e.clientY);
+      }
+    });
+
+    document.getElementById('search-btn').addEventListener('click', executeSearch);
+    document.getElementById('search-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') executeSearch();
+    });
+
+    async function executeSearch() {
+      const query = document.getElementById('search-input').value.trim();
+      if (!query) return;
+
+      searchHits = allTextItems
+        .filter(item => item.str.includes(query))
+        .map(item => item.id);
+
+      const hitNav = document.getElementById('hit-nav');
+      if (searchHits.length === 0) {
+        hitNav.style.display = 'flex';
+        document.getElementById('hit-counter').textContent = '0件';
+        currentHitIndex = -1;
+        closeModal();
+        await renderPage(currentPage);
+        return;
+      }
+
+      hitNav.style.display = 'flex';
+      currentHitIndex = 0;
+      await focusHit(currentHitIndex);
+    }
+
+    document.getElementById('auto-circle-btn').addEventListener('click', async () => {
+      if (searchHits.length === 0) return;
+      for (const id of searchHits) {
+        annotations.set(id, { type: 'circle' });
+      }
+      closeModal();
+      await renderPage(currentPage);
+    });
+
+    async function focusHit(index) {
+      if (searchHits.length === 0) return;
+      currentHitIndex = (index + searchHits.length) % searchHits.length;
+      document.getElementById('hit-counter').textContent = `${currentHitIndex + 1}/${searchHits.length}`;
+
+      const targetId = searchHits[currentHitIndex];
+      const targetItem = allTextItems.find(it => it.id === targetId);
+      if (targetItem) {
+        if (targetItem.pageNum !== currentPage) {
+          currentPage = targetItem.pageNum;
+          await renderPage(currentPage);
+        } else {
+          await renderPage(currentPage);
+        }
+        openActionModal(targetItem);
+      }
+    }
+
+    document.getElementById('prev-hit').addEventListener('click', () => focusHit(currentHitIndex - 1));
+    document.getElementById('next-hit').addEventListener('click', () => focusHit(currentHitIndex + 1));
+
+    function handleCanvasTap(clientX, clientY) {
+      const rect = overlayCanvas.getBoundingClientRect();
+      const tapX = (clientX - rect.left) / zoomScale;
+      const tapY = (clientY - rect.top) / zoomScale;
+
+      const pageItems = allTextItems.filter(it => it.pageNum === currentPage);
+      let clickedItem = null;
+      for (const item of pageItems) {
+        const r = pdfRectToCanvasRect(item);
+        if (tapX >= r.left - 8 && tapX <= r.left + r.width + 8 &&
+            tapY >= r.top - 8 && tapY <= r.top + r.height + 8) {
+          clickedItem = item;
+          break;
+        }
+      }
+
+      if (clickedItem) {
+        openActionModal(clickedItem);
+      } else {
+        closeModal();
+      }
+    }
+
+    function openActionModal(item) {
+      activeItemId = item.id;
+      const ann = annotations.get(item.id);
+      document.getElementById('modal-target-text').textContent = `対象: 「${item.str}」`;
+      document.getElementById('replace-input').value = (ann && ann.type === 'replace') ? ann.newText : item.str;
+
+      const canvasRect = overlayCanvas.getBoundingClientRect();
+      const itemRect = pdfRectToCanvasRect(item);
+      const itemCenterScreenY = canvasRect.top + (itemRect.top + itemRect.height / 2) * zoomScale;
+
+      const modal = document.getElementById('action-modal');
+      modal.classList.remove('pos-top', 'pos-bottom');
+      modal.classList.add(itemCenterScreenY < window.innerHeight * 0.5 ? 'pos-bottom' : 'pos-top');
+      modal.style.display = 'block';
+    }
+
+    document.getElementById('mark-ok-btn').addEventListener('click', async () => {
+      if (activeItemId) {
+        annotations.set(activeItemId, { type: 'circle' });
+        closeModal();
+        if (searchHits.length > 1 && currentHitIndex !== -1) {
+          await focusHit(currentHitIndex + 1);
+        } else {
+          await renderPage(currentPage);
+        }
+      }
+    });
+
+    document.getElementById('apply-edit-btn').addEventListener('click', async () => {
+      const newText = document.getElementById('replace-input').value;
+      if (activeItemId && newText.trim() !== '') {
+        annotations.set(activeItemId, { type: 'replace', newText });
+        closeModal();
+        if (searchHits.length > 1 && currentHitIndex !== -1) {
+          await focusHit(currentHitIndex + 1);
+        } else {
+          await renderPage(currentPage);
+        }
+      }
+    });
+
+    document.getElementById('remove-mark-btn').addEventListener('click', async () => {
+      if (activeItemId) {
+        annotations.delete(activeItemId);
+        closeModal();
+        await renderPage(currentPage);
+      }
+    });
+
+    document.getElementById('close-modal-btn').addEventListener('click', async () => {
+      closeModal();
+      await renderPage(currentPage);
+    });
+
+    function closeModal() {
+      document.getElementById('action-modal').style.display = 'none';
+      activeItemId = null;
+    }
+
+    function updatePageControls() {
+      document.getElementById('page-indicator').textContent = `${currentPage} / ${totalPages}`;
+      document.getElementById('prev-page').disabled = (currentPage <= 1);
+      document.getElementById('next-page').disabled = (currentPage >= totalPages);
+    }
+
+    document.getElementById('prev-page').addEventListener('click', async () => {
+      if (currentPage > 1) {
+        closeModal();
+        currentPage--;
+        await renderPage(currentPage);
+      }
+    });
+    document.getElementById('next-page').addEventListener('click', async () => {
+      if (currentPage < totalPages) {
+        closeModal();
+        currentPage++;
+        await renderPage(currentPage);
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      if (pdfDoc) renderPage(currentPage);
+    });
+
+    document.getElementById('save-btn').addEventListener('click', async () => {
+      const saveBtn = document.getElementById('save-btn');
+      saveBtn.textContent = '生成中...';
+      saveBtn.disabled = true;
+
+      try {
+        const { PDFDocument, rgb } = PDFLib;
+        const pdfLibDoc = await PDFDocument.load(originalPdfBytes);
+        pdfLibDoc.registerFontkit(fontkit);
+
+        let customFont = null;
+        const hasNonAscii = Array.from(annotations.values()).some(
+          a => a.type === 'replace' && /[^\x00-\x7F]/.test(a.newText)
+        );
+        if (hasNonAscii) {
+          const fontBytes = await fetch(
+            'https://cdn.jsdelivr.net/gh/googlefonts/noto-cjk@main/Sans/OTF/Japanese/NotoSansCJKjp-Regular.otf'
+          ).then(res => res.arrayBuffer());
+          customFont = await pdfLibDoc.embedFont(fontBytes);
+        } else {
+          customFont = await pdfLibDoc.embedFont(PDFLib.StandardFonts.HelveticaBold);
+        }
+
+        const pages = pdfLibDoc.getPages();
+
+        for (const [itemId, ann] of annotations.entries()) {
+          const item = allTextItems.find(it => it.id === itemId);
+          if (!item) continue;
+          const page = pages[item.pageNum - 1];
+
+          if (ann.type === 'circle') {
+            page.drawEllipse({
+              x: item.x + item.width / 2,
+              y: item.y + item.height * 0.35,
+              xScale: Math.max(item.width / 2 + 2.5, 6),
+              yScale: Math.max(item.height * 0.52, 4.5),
+              borderColor: rgb(0.86, 0.15, 0.15),
+              borderWidth: 1.0
+            });
+          } else if (ann.type === 'replace') {
+            page.drawRectangle({
+              x: item.x - 1,
+              y: item.y - 2,
+              width: item.width + 8,
+              height: item.height + 3,
+              color: rgb(1, 1, 1)
+            });
+            page.drawText(ann.newText, {
+              x: item.x,
+              y: item.y,
+              size: item.fontSize || 11,
+              font: customFont,
+              color: rgb(0.86, 0.15, 0.15)
+            });
+          }
+        }
+
+        const modifiedPdfBytes = await pdfLibDoc.save();
+        const blob = new Blob([modifiedPdfBytes], { type: 'application/pdf' });
+        const url = URL.createObjectURL(blob);
+
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = originalFileName;
+        a.click();
+        URL.revokeObjectURL(url);
+      } catch (err) {
+        alert('PDF保存エラー: ' + err.message);
+      } finally {
+        saveBtn.textContent = '💾 保存';
+        saveBtn.disabled = false;
+      }
+    });
   </script>
 </body>
 </html>
