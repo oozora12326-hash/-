@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>DKC点検ポータル</title>
 
   <!-- iPhone / iPad ホーム画面アイコン・PWA設定 -->
@@ -15,6 +15,8 @@
 
   <!-- Excel (.xlsx / .xls / .csv) 読み取り用ライブラリ -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- PDF ズーム・インライン描画用ライブラリ (PDF.js) -->
+  <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
 
   <style>
     :root {
@@ -60,7 +62,7 @@
     }
 
     .header-inner {
-      max-width: 640px;
+      max-width: 680px;
       margin: 0 auto;
     }
 
@@ -147,7 +149,7 @@
 
     /* メインコンテナ */
     .container {
-      max-width: 640px;
+      max-width: 680px;
       margin: 0 auto;
       padding: 16px 14px calc(36px + var(--safe-bottom));
     }
@@ -295,15 +297,15 @@
       border: 1px solid #CBD5E1;
       background: #FFFFFF;
       color: #1E293B;
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 700;
-      padding: 9px 13px;
+      padding: 7px 11px;
       border-radius: 10px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 5px;
+      gap: 4px;
     }
 
     .secondary-btn:active {
@@ -317,38 +319,41 @@
       color: #DC2626;
       font-size: 13px;
       font-weight: 700;
-      padding: 8px 12px;
+      padding: 7px 12px;
       border-radius: 10px;
       cursor: pointer;
+      flex-shrink: 0;
     }
 
     .danger-btn:active {
       background: #FEE2E2;
     }
 
-    /* 工程表リスト＆ビューア */
+    /* 工程表：常時展開カード＆ズーム対応ビューア */
     .file-list {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 16px;
     }
 
-    .file-item {
-      border: 1.5px solid #E2E8F0;
-      border-radius: 14px;
+    .schedule-card {
+      border: 1.5px solid #CBD5E1;
+      border-radius: 18px;
+      background: #FFFFFF;
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+
+    .schedule-card-header {
       padding: 12px 14px;
-      background: #FAFBFD;
+      background: #F8FAFC;
+      border-bottom: 1px solid #E2E8F0;
       display: flex;
       flex-direction: column;
       gap: 10px;
     }
 
-    .file-item.active-file {
-      border-color: #60A5FA;
-      background: #F0F7FF;
-    }
-
-    .file-item-header {
+    .schedule-title-row {
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
@@ -357,7 +362,7 @@
 
     .file-name {
       font-size: 15px;
-      font-weight: 700;
+      font-weight: 800;
       color: #0F172A;
       word-break: break-all;
     }
@@ -375,6 +380,7 @@
       padding: 2px 7px;
       border-radius: 6px;
       margin-right: 6px;
+      vertical-align: middle;
     }
 
     .badge-pdf {
@@ -387,44 +393,79 @@
       color: #15803D;
     }
 
-    .file-actions {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .viewer-box {
-      margin-top: 12px;
-      border: 1px solid #CBD5E1;
-      border-radius: 14px;
-      background: #FFFFFF;
-      overflow: hidden;
-    }
-
-    .viewer-toolbar {
+    /* ズーム操作バー */
+    .zoom-toolbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 10px 12px;
-      background: #F8FAFC;
-      border-bottom: 1px solid #E2E8F0;
       flex-wrap: wrap;
     }
 
-    .viewer-title {
-      font-size: 14px;
-      font-weight: 700;
-      color: #0F172A;
-      word-break: break-all;
+    .zoom-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
 
-    .pdf-frame {
-      width: 100%;
-      height: 70vh;
-      border: none;
-      display: block;
+    .zoom-btn {
+      appearance: none;
+      border: 1px solid #CBD5E1;
+      background: #FFFFFF;
+      color: #0F172A;
+      font-size: 14px;
+      font-weight: 800;
+      min-width: 34px;
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .zoom-btn:active {
       background: #E2E8F0;
+    }
+
+    .zoom-label {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #475569;
+      min-width: 44px;
+      text-align: center;
+    }
+
+    /* スクロール＆ズーム可能なデータ表示領域 */
+    .inline-viewer-scroll {
+      width: 100%;
+      max-height: 76vh;
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-x pan-y pinch-zoom;
+      background: #E2E8F0;
+      padding: 10px;
+    }
+
+    .inline-viewer-scroll.excel-bg {
+      background: #FFFFFF;
+      padding: 8px;
+    }
+
+    .pdf-pages-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+      min-width: min-content;
+    }
+
+    .pdf-page-canvas {
+      display: block;
+      background: #FFFFFF;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.14);
+      border-radius: 4px;
     }
 
     .sheet-tabs {
@@ -455,29 +496,27 @@
       color: #FFFFFF;
     }
 
-    .excel-table-wrap {
-      width: 100%;
-      max-height: 68vh;
-      overflow: auto;
-      -webkit-overflow-scrolling: touch;
-      padding: 8px;
+    .excel-zoom-target {
+      transform-origin: top left;
+      display: inline-block;
+      min-width: 100%;
     }
 
-    .excel-table-wrap table {
+    .excel-zoom-target table {
       border-collapse: collapse;
       width: 100%;
       font-size: 13px;
       background: #FFFFFF;
     }
 
-    .excel-table-wrap td,
-    .excel-table-wrap th {
+    .excel-zoom-target td,
+    .excel-zoom-target th {
       border: 1px solid #CBD5E1;
       padding: 6px 8px;
       white-space: nowrap;
     }
 
-    .excel-table-wrap tr:nth-child(even) {
+    .excel-zoom-target tr:nth-child(even) {
       background: #F8FAFC;
     }
 
@@ -713,7 +752,7 @@
     .form-input,
     .form-textarea {
       width: 100%;
-      font-size: 16px; /* iOS Safariの自動ズーム防止 */
+      font-size: 16px;
       font-family: inherit;
       padding: 10px 12px;
       border: 1.5px solid #CBD5E1;
@@ -755,7 +794,6 @@
       <div class="header-top-row">
         <div class="header-title-group">
           <h1 class="app-title" id="headerTitle">DKC点検ポータル</h1>
-          <!-- ホーム画面のみ表示する点検期間バー -->
           <div class="period-bar" id="periodBar">
             <span id="periodText">2026/4/1〜4/26</span>
             <button type="button" class="edit-period-btn" id="openPeriodModalBtn" aria-label="点検期間を編集">✒️</button>
@@ -776,7 +814,7 @@
           <button type="button" class="portal-btn theme-blue" data-nav="schedule">
             <span class="portal-btn-icon">📅</span>
             <span class="portal-btn-title">工程表</span>
-            <span class="portal-btn-desc">PDF・Excelの挿入・保存・表示・追加／削除</span>
+            <span class="portal-btn-desc">PDF・Excelの挿入・保存・常時表示・ズーム</span>
           </button>
 
           <button type="button" class="portal-btn theme-purple" data-nav="requests">
@@ -817,27 +855,15 @@
       </div>
     </section>
 
-    <!-- ==================== 2. 工程表画面 ==================== -->
+    <!-- ==================== 2. 工程表画面（常時表示＋ズーム対応） ==================== -->
     <section id="view-schedule" class="view">
       <div class="panel">
         <input type="file" id="scheduleFileInput" accept=".pdf,.xlsx,.xls,.csv,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" multiple style="display: none;" />
         <button type="button" class="primary-btn" id="addScheduleBtn">➕ PDF / Excelを追加する</button>
-        <p style="margin: 8px 0 0; font-size: 12px; color: #64748B;">※ 挿入したファイルは端末内に自動保存され、いつでも表示・追加・削除できます。</p>
+        <p style="margin: 8px 0 0; font-size: 12px; color: #64748B;">※ 挿入したファイルは端末内に自動保存され、常に表示されます。ピンチ操作や「＋／−」ボタンで拡大・縮小できます。</p>
       </div>
 
       <div id="scheduleListContainer" class="file-list"></div>
-
-      <div id="scheduleViewer" class="viewer-box" style="display: none;">
-        <div class="viewer-toolbar">
-          <span class="viewer-title" id="viewerFileName">ファイル表示</span>
-          <div style="display: flex; gap: 6px;">
-            <button type="button" class="secondary-btn" id="openNewTabBtn" style="display: none;">別画面で開く</button>
-            <button type="button" class="secondary-btn" id="closeViewerBtn">閉じる</button>
-          </div>
-        </div>
-        <div id="excelSheetTabs" class="sheet-tabs" style="display: none;"></div>
-        <div id="viewerContent"></div>
-      </div>
     </section>
 
     <!-- ==================== 3. 依頼事項画面 ==================== -->
@@ -916,6 +942,10 @@
   </div>
 
   <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+    }
+
     /* =========================================================
        1. 点検期間（日付）の保存・編集機能
     ========================================================= */
@@ -1050,13 +1080,12 @@
     }, { passive: true });
 
     /* =========================================================
-       3. 工程表（IndexedDB保存・PDF/Excel表示・追加・削除）
+       3. 工程表（IndexedDB保存・常時表示・PDF/Excelズーム対応）
     ========================================================= */
     const DB_NAME = 'dkc_portal_files_db';
     const DB_VERSION = 1;
     const STORE_NAME = 'schedules';
-    let currentBlobUrl = null;
-    let activeFileId = null;
+    const zoomMap = {}; // id -> zoom倍率 (例: 1.0)
 
     function openFilesDB() {
       return new Promise((resolve, reject) => {
@@ -1147,6 +1176,45 @@
       return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
     }
 
+    // PDFの全ページを高精細Canvasで描画（ズーム倍率対応）
+    async function renderPdfPagesInto(container, arrayBuffer, zoomScale) {
+      container.innerHTML = `<div style="padding:16px; color:#475569; font-size:13px;">PDFを読み込み中...</div>`;
+      try {
+        const copyBuffer = arrayBuffer.slice(0);
+        const pdfDoc = await pdfjsLib.getDocument({ data: copyBuffer }).promise;
+        container.innerHTML = '';
+
+        const availWidth = Math.max((container.parentElement?.clientWidth || window.innerWidth) - 24, 280);
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+
+        for (let pageNum = 1; pageNum <= pdfDoc.numPages; pageNum++) {
+          const page = await pdfDoc.getPage(pageNum);
+          const unscaledViewport = page.getViewport({ scale: 1 });
+          const fitScale = availWidth / unscaledViewport.width;
+          const displayScale = fitScale * zoomScale;
+          const viewport = page.getViewport({ scale: displayScale });
+
+          const canvas = document.createElement('canvas');
+          canvas.className = 'pdf-page-canvas';
+          canvas.width = Math.floor(viewport.width * dpr);
+          canvas.height = Math.floor(viewport.height * dpr);
+          canvas.style.width = `${Math.floor(viewport.width)}px`;
+          canvas.style.height = `${Math.floor(viewport.height)}px`;
+
+          container.appendChild(canvas);
+
+          const ctx = canvas.getContext('2d');
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          await page.render({ canvasContext: ctx, viewport }).promise;
+        }
+      } catch (err) {
+        // PDF.jsで開けない環境向けのフォールバック
+        const blob = new Blob([arrayBuffer], { type: 'application/pdf' });
+        const url = URL.createObjectURL(blob);
+        container.innerHTML = `<iframe src="${url}" style="width:100%; height:70vh; border:none; background:#fff;"></iframe>`;
+      }
+    }
+
     async function renderScheduleList() {
       const container = document.getElementById('scheduleListContainer');
       const items = await getAllScheduleFiles();
@@ -1157,113 +1225,119 @@
       }
 
       container.innerHTML = '';
-      items.forEach((item) => {
-        const div = document.createElement('div');
-        div.className = 'file-item' + (item.id === activeFileId ? ' active-file' : '');
+
+      for (const item of items) {
+        if (!zoomMap[item.id]) zoomMap[item.id] = 1.0;
+
+        const card = document.createElement('div');
+        card.className = 'schedule-card';
 
         const badgeClass = item.kind === 'pdf' ? 'badge-pdf' : 'badge-excel';
         const badgeLabel = item.kind === 'pdf' ? 'PDF' : 'EXCEL';
 
-        div.innerHTML = `
-          <div class="file-item-header">
-            <div>
-              <div class="file-name"><span class="badge-type ${badgeClass}">${badgeLabel}</span>${escapeHtml(item.name)}</div>
-              <div class="file-meta">登録日時: ${formatTimestamp(item.createdAt)} ／ サイズ: ${formatBytes(item.size)}</div>
+        card.innerHTML = `
+          <div class="schedule-card-header">
+            <div class="schedule-title-row">
+              <div>
+                <div class="file-name"><span class="badge-type ${badgeClass}">${badgeLabel}</span>${escapeHtml(item.name)}</div>
+                <div class="file-meta">登録日時: ${formatTimestamp(item.createdAt)} ／ サイズ: ${formatBytes(item.size)}</div>
+              </div>
+              <button type="button" class="danger-btn btn-del">削除</button>
+            </div>
+            <div class="zoom-toolbar">
+              <span style="font-size:12px; color:#64748B; font-weight:700;">ズーム・スクロール操作可</span>
+              <div class="zoom-controls">
+                <button type="button" class="zoom-btn btn-zoom-out" aria-label="縮小">−</button>
+                <span class="zoom-label">${Math.round(zoomMap[item.id] * 100)}%</span>
+                <button type="button" class="zoom-btn btn-zoom-in" aria-label="拡大">＋</button>
+                <button type="button" class="zoom-btn btn-zoom-reset" style="font-size:12px;">100%</button>
+              </div>
             </div>
           </div>
-          <div class="file-actions">
-            <button type="button" class="secondary-btn btn-open">表示する</button>
-            <button type="button" class="danger-btn btn-del">削除</button>
-          </div>
+          <div class="sheet-tabs" style="display:none;"></div>
+          <div class="inline-viewer-scroll ${item.kind === 'excel' ? 'excel-bg' : ''}"></div>
         `;
 
-        div.querySelector('.btn-open').addEventListener('click', () => openScheduleViewer(item));
-        div.querySelector('.btn-del').addEventListener('click', async () => {
+        container.appendChild(card);
+
+        const scrollArea = card.querySelector('.inline-viewer-scroll');
+        const zoomLabelEl = card.querySelector('.zoom-label');
+        const tabsEl = card.querySelector('.sheet-tabs');
+
+        // 削除ボタン
+        card.querySelector('.btn-del').addEventListener('click', async () => {
           if (!confirm(`「${item.name}」を削除しますか？`)) return;
+          delete zoomMap[item.id];
           await deleteScheduleFile(item.id);
-          if (activeFileId === item.id) closeScheduleViewer();
           await renderScheduleList();
         });
 
-        container.appendChild(div);
-      });
-    }
+        if (item.kind === 'pdf') {
+          const stack = document.createElement('div');
+          stack.className = 'pdf-pages-stack';
+          scrollArea.appendChild(stack);
 
-    function openScheduleViewer(item) {
-      activeFileId = item.id;
-      renderScheduleList();
+          const updatePdfZoom = async (newZoom) => {
+            zoomMap[item.id] = Math.min(Math.max(newZoom, 0.5), 3.0);
+            zoomLabelEl.textContent = `${Math.round(zoomMap[item.id] * 100)}%`;
+            await renderPdfPagesInto(stack, item.data, zoomMap[item.id]);
+          };
 
-      const viewer = document.getElementById('scheduleViewer');
-      const titleEl = document.getElementById('viewerFileName');
-      const tabsEl = document.getElementById('excelSheetTabs');
-      const contentEl = document.getElementById('viewerContent');
-      const newTabBtn = document.getElementById('openNewTabBtn');
+          card.querySelector('.btn-zoom-out').addEventListener('click', () => updatePdfZoom(zoomMap[item.id] - 0.25));
+          card.querySelector('.btn-zoom-in').addEventListener('click', () => updatePdfZoom(zoomMap[item.id] + 0.25));
+          card.querySelector('.btn-zoom-reset').addEventListener('click', () => updatePdfZoom(1.0));
 
-      if (currentBlobUrl) {
-        URL.revokeObjectURL(currentBlobUrl);
-        currentBlobUrl = null;
-      }
+          await renderPdfPagesInto(stack, item.data, zoomMap[item.id]);
+        } else {
+          // Excel常時表示＋ズーム
+          const zoomTarget = document.createElement('div');
+          zoomTarget.className = 'excel-zoom-target';
+          scrollArea.appendChild(zoomTarget);
 
-      titleEl.textContent = item.name;
-      tabsEl.style.display = 'none';
-      tabsEl.innerHTML = '';
-      contentEl.innerHTML = '';
-      viewer.style.display = 'block';
+          const applyExcelZoom = (newZoom) => {
+            zoomMap[item.id] = Math.min(Math.max(newZoom, 0.5), 2.5);
+            zoomLabelEl.textContent = `${Math.round(zoomMap[item.id] * 100)}%`;
+            zoomTarget.style.zoom = zoomMap[item.id];
+          };
 
-      if (item.kind === 'pdf') {
-        const blob = new Blob([item.data], { type: 'application/pdf' });
-        currentBlobUrl = URL.createObjectURL(blob);
-        newTabBtn.style.display = 'inline-flex';
-        newTabBtn.onclick = () => window.open(currentBlobUrl, '_blank');
+          card.querySelector('.btn-zoom-out').addEventListener('click', () => applyExcelZoom(zoomMap[item.id] - 0.15));
+          card.querySelector('.btn-zoom-in').addEventListener('click', () => applyExcelZoom(zoomMap[item.id] + 0.15));
+          card.querySelector('.btn-zoom-reset').addEventListener('click', () => applyExcelZoom(1.0));
 
-        contentEl.innerHTML = `<iframe class="pdf-frame" src="${currentBlobUrl}" title="${escapeHtml(item.name)}"></iframe>`;
-      } else {
-        newTabBtn.style.display = 'none';
-        try {
-          const wb = XLSX.read(item.data, { type: 'array' });
-          const sheetNames = wb.SheetNames || [];
-          if (!sheetNames.length) {
-            contentEl.innerHTML = `<div style="padding:16px;">シートが見つかりませんでした。</div>`;
-          } else {
-            tabsEl.style.display = 'flex';
-            const renderSheet = (name) => {
-              Array.from(tabsEl.children).forEach((btn) => {
-                btn.classList.toggle('active', btn.dataset.sheet === name);
+          try {
+            const wb = XLSX.read(item.data, { type: 'array' });
+            const sheetNames = wb.SheetNames || [];
+            if (!sheetNames.length) {
+              zoomTarget.innerHTML = `<div style="padding:16px;">シートが見つかりませんでした。</div>`;
+            } else {
+              if (sheetNames.length > 1) {
+                tabsEl.style.display = 'flex';
+              }
+              const renderSheet = (name) => {
+                Array.from(tabsEl.children).forEach((btn) => {
+                  btn.classList.toggle('active', btn.dataset.sheet === name);
+                });
+                zoomTarget.innerHTML = XLSX.utils.sheet_to_html(wb.Sheets[name]);
+              };
+
+              sheetNames.forEach((name, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'sheet-tab' + (idx === 0 ? ' active' : '');
+                btn.dataset.sheet = name;
+                btn.textContent = name;
+                btn.addEventListener('click', () => renderSheet(name));
+                tabsEl.appendChild(btn);
               });
-              const htmlTable = XLSX.utils.sheet_to_html(wb.Sheets[name]);
-              contentEl.innerHTML = `<div class="excel-table-wrap">${htmlTable}</div>`;
-            };
-
-            sheetNames.forEach((name, idx) => {
-              const btn = document.createElement('button');
-              btn.type = 'button';
-              btn.className = 'sheet-tab' + (idx === 0 ? ' active' : '');
-              btn.dataset.sheet = name;
-              btn.textContent = name;
-              btn.addEventListener('click', () => renderSheet(name));
-              tabsEl.appendChild(btn);
-            });
-            renderSheet(sheetNames[0]);
+              renderSheet(sheetNames[0]);
+              applyExcelZoom(zoomMap[item.id]);
+            }
+          } catch (err) {
+            zoomTarget.innerHTML = `<div style="padding:16px; color:#DC2626;">Excelファイルの読み込みに失敗しました。</div>`;
           }
-        } catch (err) {
-          contentEl.innerHTML = `<div style="padding:16px; color:#DC2626;">Excelファイルの読み込みに失敗しました。</div>`;
         }
       }
-
-      viewer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
-
-    function closeScheduleViewer() {
-      activeFileId = null;
-      if (currentBlobUrl) {
-        URL.revokeObjectURL(currentBlobUrl);
-        currentBlobUrl = null;
-      }
-      document.getElementById('scheduleViewer').style.display = 'none';
-      renderScheduleList();
-    }
-
-    document.getElementById('closeViewerBtn').addEventListener('click', closeScheduleViewer);
 
     /* =========================================================
        4. 依頼事項（追加・日付順表示・「済」進捗管理）
@@ -1342,14 +1416,12 @@
     function renderRequests() {
       const all = getRequests();
 
-      // 進捗バー更新
       const total = all.length;
       const doneCount = all.filter((r) => r.done).length;
       const pct = total === 0 ? 0 : Math.round((doneCount / total) * 100);
       document.getElementById('progressSummaryText').textContent = `${doneCount} / ${total} 件完了（${pct}%）`;
       document.getElementById('progressBarFill').style.width = `${pct}%`;
 
-      // 上から日付順（昇順）にソート。日付未入力は後ろに配置
       const sorted = [...all].sort((a, b) => {
         const hasA = Boolean(a.datetime);
         const hasB = Boolean(b.datetime);
@@ -1432,7 +1504,6 @@
         .replace(/'/g, '&#39;');
     }
 
-    // 初期読み込み
     loadPeriod();
   </script>
 </body>
