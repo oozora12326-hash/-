@@ -139,18 +139,19 @@
     }
     #file-input { display: none; }
 
+    /* 作業画面：上下ツールバーは常に固定表示 */
     #workspace {
       display: none;
       flex-direction: column;
       height: 100%;
       width: 100%;
+      overflow: hidden;
     }
 
-    /* 上部ツールバー（中央寄せ・コンパクト幅） */
     .top-bar {
       display: flex;
       justify-content: center;
-      padding: 8px 12px;
+      padding: 16px 12px 8px;
       background: #0f172a;
       border-bottom: 1px solid #334155;
       flex-shrink: 0;
@@ -245,40 +246,44 @@
       cursor: pointer;
     }
 
+    /* 検索ボタンの下・右寄せ・横向き配置 */
     .zoom-controls {
       position: absolute;
-      right: 14px;
-      bottom: 14px;
+      right: 12px;
+      top: 10px;
       display: flex;
-      flex-direction: column;
+      flex-direction: row;
+      align-items: center;
       gap: 6px;
       z-index: 15;
     }
     .zoom-btn {
-      width: 40px;
-      height: 40px;
-      border-radius: 10px;
+      width: 36px;
+      height: 34px;
+      border-radius: 8px;
       border: 1px solid #475569;
-      background: rgba(15, 23, 42, 0.9);
+      background: rgba(15, 23, 42, 0.92);
       color: #fff;
-      font-size: 18px;
+      font-size: 17px;
       font-weight: bold;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.35);
     }
     .zoom-reset {
       font-size: 11px;
-      height: 26px;
+      width: auto;
+      padding: 0 8px;
+      height: 34px;
     }
 
-    /* 下部ツールバー（中央寄せ・コンパクト幅） */
     .bottom-bar {
       display: flex;
       justify-content: center;
-      padding: 8px 12px;
+      padding: 8px 12px 18px;
+      margin-bottom: 6px;
       background: #0f172a;
       border-top: 1px solid #334155;
       flex-shrink: 0;
@@ -330,8 +335,8 @@
       max-width: 420px;
       z-index: 100;
     }
-    #action-modal.pos-bottom { bottom: 68px; top: auto; }
-    #action-modal.pos-top { top: 64px; bottom: auto; }
+    #action-modal.pos-bottom { bottom: 84px; top: auto; }
+    #action-modal.pos-top { top: 76px; bottom: auto; }
 
     .modal-card {
       background: rgba(15, 23, 42, 0.96);
@@ -533,15 +538,15 @@
     </div>
 
     <div class="viewer-area" id="viewer-area">
+      <div class="zoom-controls">
+        <button class="zoom-btn" id="zoom-in" title="拡大">＋</button>
+        <button class="zoom-btn" id="zoom-out" title="縮小">－</button>
+        <button class="zoom-btn zoom-reset" id="zoom-reset" title="倍率リセット">100%</button>
+      </div>
+
       <div class="canvas-wrapper" id="canvas-wrapper">
         <canvas id="pdf-canvas"></canvas>
         <canvas id="overlay-canvas"></canvas>
-      </div>
-
-      <div class="zoom-controls">
-        <button class="zoom-btn" id="zoom-in" title="拡大">＋</button>
-        <button class="zoom-btn zoom-reset" id="zoom-reset" title="倍率リセット">100%</button>
-        <button class="zoom-btn" id="zoom-out" title="縮小">－</button>
       </div>
     </div>
 
@@ -1056,6 +1061,10 @@
       canvasWrapper.style.transform = `translate(${panX}px, ${panY}px) scale(${zoomScale})`;
     }
 
+    function updateZoomLabel() {
+      document.getElementById('zoom-reset').textContent = `${Math.round(zoomScale * 100)}%`;
+    }
+
     async function renderPage(pageNum) {
       const page = await pdfDoc.getPage(pageNum);
       const availWidth = viewerArea.clientWidth - 16;
@@ -1142,16 +1151,16 @@
     }
 
     document.getElementById('zoom-in').addEventListener('click', async () => {
-      zoomScale = Math.min(3.5, Number((zoomScale + 0.4).toFixed(1)));
-      document.getElementById('zoom-reset').textContent = `${Math.round(zoomScale * 100)}%`;
+      zoomScale = Math.min(4.0, Number((zoomScale + 0.4).toFixed(2)));
+      updateZoomLabel();
       applyTransform();
       await renderPage(currentPage);
     });
 
     document.getElementById('zoom-out').addEventListener('click', async () => {
-      zoomScale = Math.max(1.0, Number((zoomScale - 0.4).toFixed(1)));
+      zoomScale = Math.max(1.0, Number((zoomScale - 0.4).toFixed(2)));
       if (zoomScale === 1.0) { panX = 0; panY = 0; }
-      document.getElementById('zoom-reset').textContent = `${Math.round(zoomScale * 100)}%`;
+      updateZoomLabel();
       applyTransform();
       await renderPage(currentPage);
     });
@@ -1161,22 +1170,64 @@
       await renderPage(currentPage);
     });
 
+    // 1本指ドラッグ（パン・ページ送り）＋ 2本指ピンチイン・ピンチアウト
+    const activePointers = new Map();
     let isDragging = false;
     let dragMoved = false;
     let startX = 0, startY = 0;
     let startPanX = 0, startPanY = 0;
 
+    let isPinching = false;
+    let pinchStartDist = 0;
+    let pinchStartScale = 1.0;
+
+    function getPinchDistance() {
+      const pts = Array.from(activePointers.values());
+      if (pts.length < 2) return 0;
+      return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    }
+
     viewerArea.addEventListener('pointerdown', (e) => {
       if (e.target.closest('.zoom-controls')) return;
-      isDragging = true;
-      dragMoved = false;
-      startX = e.clientX;
-      startY = e.clientY;
-      startPanX = panX;
-      startPanY = panY;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (activePointers.size === 2) {
+        isPinching = true;
+        isDragging = false;
+        pinchStartDist = getPinchDistance();
+        pinchStartScale = zoomScale;
+        return;
+      }
+
+      if (activePointers.size === 1) {
+        isDragging = true;
+        dragMoved = false;
+        startX = e.clientX;
+        startY = e.clientY;
+        startPanX = panX;
+        startPanY = panY;
+      }
     });
 
     viewerArea.addEventListener('pointermove', (e) => {
+      if (!activePointers.has(e.pointerId)) return;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (isPinching && activePointers.size >= 2) {
+        const dist = getPinchDistance();
+        if (pinchStartDist > 0 && dist > 0) {
+          const nextScale = pinchStartScale * (dist / pinchStartDist);
+          zoomScale = Math.min(4.0, Math.max(1.0, Number(nextScale.toFixed(2))));
+          if (zoomScale === 1.0) {
+            panX = 0;
+            panY = 0;
+          }
+          updateZoomLabel();
+          applyTransform();
+        }
+        return;
+      }
+
       if (!isDragging) return;
       const dx = e.clientX - startX;
       const dy = e.clientY - startY;
@@ -1190,7 +1241,20 @@
     });
 
     viewerArea.addEventListener('pointerup', async (e) => {
-      if (!isDragging) return;
+      const wasPinching = isPinching;
+      activePointers.delete(e.pointerId);
+
+      if (activePointers.size < 2) {
+        isPinching = false;
+        if (wasPinching && pdfDoc) {
+          await renderPage(currentPage);
+        }
+      }
+
+      if (!isDragging || wasPinching) {
+        isDragging = false;
+        return;
+      }
       isDragging = false;
       const dx = e.clientX - startX;
 
@@ -1211,6 +1275,12 @@
       if (!dragMoved && e.target === overlayCanvas) {
         handleCanvasTap(e.clientX, e.clientY);
       }
+    });
+
+    viewerArea.addEventListener('pointercancel', (e) => {
+      activePointers.delete(e.pointerId);
+      if (activePointers.size < 2) isPinching = false;
+      isDragging = false;
     });
 
     document.getElementById('search-btn').addEventListener('click', executeSearch);
