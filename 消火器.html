@@ -139,7 +139,6 @@
     }
     #file-input { display: none; }
 
-    /* 作業画面：上下ツールバーは常に固定表示 */
     #workspace {
       display: none;
       flex-direction: column;
@@ -246,7 +245,6 @@
       cursor: pointer;
     }
 
-    /* 検索ボタンの下・右寄せ・横向き配置 */
     .zoom-controls {
       position: absolute;
       right: 12px;
@@ -439,7 +437,18 @@
       padding: 14px 16px;
       border-bottom: 1px solid #334155;
       font-weight: bold;
+      font-size: 15px;
+    }
+    /* 種類・年数別の下に表示するファイル名（工場名） */
+    .count-target-name {
+      padding: 10px 16px;
+      background: #172554;
+      border-bottom: 1px solid #1e3a8a;
+      color: #7dd3fc;
       font-size: 16px;
+      font-weight: bold;
+      line-height: 1.4;
+      word-break: break-all;
     }
     .count-body {
       padding: 14px 16px;
@@ -589,6 +598,7 @@
         <span>📊 種類・年数別 本数集計（3枚目〜）</span>
         <button class="btn-close-x" id="close-count-btn">✕</button>
       </div>
+      <div class="count-target-name" id="count-target-name"></div>
       <div class="count-body" id="count-body"></div>
       <div class="count-footer">
         <button class="btn" style="flex: 1; background: #2563eb;" id="copy-count-btn">📋 結果をコピー</button>
@@ -669,6 +679,7 @@
 
     let originalPdfBytes = null;
     let originalFileName = 'checked.pdf';
+    let displayDocName = '';
     let loadedRepoPath = '';
     let pdfDoc = null;
     let currentPage = 1;
@@ -721,6 +732,7 @@
     }
 
     async function loadFromRepoOrPicker(folderLabel, fname) {
+      displayDocName = fname;
       const rootPath = `${fname}`;
       const subPath = `pdfs/${folderLabel}/${fname}`;
 
@@ -745,6 +757,7 @@
     fileInput.addEventListener('change', async (e) => {
       const file = e.target.files[0];
       if (!file) return;
+      if (!displayDocName) displayDocName = file.name.replace(/_済\.pdf$/i, '.pdf');
       if (!loadedRepoPath) loadedRepoPath = file.name;
       originalFileName = file.name.replace(/\.pdf$/i, '') + '_済.pdf';
       const arrayBuffer = await file.arrayBuffer();
@@ -752,6 +765,9 @@
     });
 
     async function initializePdfFromBuffer(arrayBuffer, outName) {
+      if (!displayDocName) {
+        displayDocName = outName.replace(/_済\.pdf$/i, '.pdf');
+      }
       originalFileName = outName.endsWith('_済.pdf') ? outName : outName.replace(/\.pdf$/i, '') + '_済.pdf';
       originalPdfBytes = new Uint8Array(arrayBuffer);
       annotations.clear();
@@ -956,9 +972,14 @@
     });
 
     document.getElementById('count-btn').addEventListener('click', () => {
+      const currentDocLabel = displayDocName || originalFileName.replace(/_済\.pdf$/i, '.pdf');
+      document.getElementById('count-target-name').textContent = `📄 ${currentDocLabel}`;
+
       const targetItems = allTextItems.filter(it => it.pageNum >= 3);
       if (targetItems.length === 0) {
-        alert('3枚目以降のデータがありません。');
+        document.getElementById('count-body').innerHTML = '<p style="color:#94a3b8;">3枚目以降のデータがありません。</p>';
+        lastCountPlainText = '';
+        document.getElementById('count-modal').style.display = 'flex';
         return;
       }
 
@@ -1010,7 +1031,7 @@
         lastCountPlainText = '';
       } else {
         let html = `<div style="margin-bottom:10px; font-weight:bold; color:#4ade80;">合計本数：${grandTotal} 本</div>`;
-        let plainLines = [`【消火器 本数集計（3枚目以降）】合計: ${grandTotal}本`];
+        let plainLines = [`【${currentDocLabel}】合計: ${grandTotal}本`];
 
         const sortedTypes = Array.from(summary.entries()).sort((a, b) => b[1].total - a[1].total);
         for (const [typeName, data] of sortedTypes) {
@@ -1170,7 +1191,6 @@
       await renderPage(currentPage);
     });
 
-    // 1本指ドラッグ（パン・ページ送り）＋ 2本指ピンチイン・ピンチアウト
     const activePointers = new Map();
     let isDragging = false;
     let dragMoved = false;
